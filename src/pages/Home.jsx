@@ -9,6 +9,9 @@ import WhyActNow from "../components/WhyActNow";
 import Testimonials from "../components/Testimonials";
 import CTASection from "../components/CTASection";
 import SubsidyWestbengal from "../components/SubsidyWestbengal";
+import SubsidyUP from "../components/SubsidyUP";
+import SubsidyMaharastra from "../components/SubsidyMaharastra";
+import SubsidyAssam from "../components/SubsidyAssam";
 
 // Navbar, Footer, and ChatBox are NOT imported here — your Layout.jsx
 // renders them once for every route via <Outlet />.
@@ -19,6 +22,9 @@ export default function Home() {
       <WhyGoSolar />
       <SchemeSubsidy />
       <SubsidyWestbengal/>
+      <SubsidyUP/>   
+<SubsidyMaharastra /> 
+<SubsidyAssam />
       <ProcessSteps />
       <ProductHighlight />
       <WhyChooseUs />
