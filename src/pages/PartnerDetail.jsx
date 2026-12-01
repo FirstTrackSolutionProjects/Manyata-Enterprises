@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Briefcase, Building2, CalendarDays, Check, Clock, Copy, ExternalLink, Download, FileText, Hash, KeyRound, Landmark, Loader2, Mail, MapPin, Pencil, Phone, Send, ShieldCheck, User, Wallet, Zap } from "lucide-react";
 import PartnerDetailsModal from "../components/PartnerDetailsModal";
 import { useAuth } from "../contexts/AuthContext";
+import { partnerLocationLabel } from "../constants/serviceLocations";
 import { isHrEmployee } from "../utils/employeeRoles";
 import { downloadPartnerAgreement, downloadPartnerAgreementPdf, fileUrl, getPartnerDetail, resetPartnerPassword, sendPartnerAgreement, setOwnerPartnerCommission, updatePartnerDashboardAccess, updatePartnerStatus } from "../services/api";
 
@@ -276,7 +277,7 @@ export default function PartnerDetail() {
     note: "Older status changes were not recorded.",
   }];
   const partnerTypeLabel = ["sub_vendor", "sub_vendor_commission"].includes(partner.partner_type) ? "Sub-vendor" : titleCase(partner.partner_type);
-  const locationLabels = (Array.isArray(partner.assigned_locations) ? partner.assigned_locations : []).map((location) => ({ odisha: "Odisha", west_bengal: "West Bengal" })[location]).filter(Boolean);
+  const locationLabels = (Array.isArray(partner.assigned_locations) ? partner.assigned_locations : []).map(partnerLocationLabel).filter(Boolean);
   const systemLabels = (Array.isArray(partner.system_types) ? partner.system_types : []).map((system) => system === "on_grid" ? "On-Grid System" : system === "hybrid" ? "Hybrid System" : system);
   const isPerInstallation = partner.commission_model === "per_completed_installation" || partner.partner_type === "sub_vendor_commission";
 

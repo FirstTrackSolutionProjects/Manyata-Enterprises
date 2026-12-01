@@ -3,15 +3,13 @@ import { Loader2, X } from "lucide-react";
 import { apiFetch, createPartnerRecord, uploadFilesToS3 } from "../services/api";
 import CameraFileInput from "./CameraFileInput";
 import PartnerReferralPicker from "./PartnerReferralPicker";
+import { PARTNER_LOCATIONS } from "../constants/serviceLocations";
 
 const SYSTEMS = [
   ["on_grid", "On-Grid System"],
   ["hybrid", "Hybrid System"],
 ];
-const LOCATIONS = [
-  ["odisha", "Odisha"],
-  ["west_bengal", "West Bengal"],
-];
+const LOCATIONS = PARTNER_LOCATIONS.map(({ key, label }) => [key, label]);
 const PARTNER_ROLES = [["super_vendor", "Super-vendor"], ["vendor", "Vendor"], ["sub_vendor", "Sub-vendor"], ["dealer", "Dealer"]];
 const PARENT_ROLE = { vendor: ["super_vendor"], sub_vendor: ["vendor", "super_vendor"], dealer: ["sub_vendor"] };
 const normalizeRole = (role) => role === "sub_vendor_commission" ? "sub_vendor" : role;

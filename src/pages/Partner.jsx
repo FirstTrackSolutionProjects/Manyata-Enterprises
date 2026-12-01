@@ -15,6 +15,7 @@ import {
 import { submitPartner } from "../services/api";
 import CameraFileInput from "../components/CameraFileInput";
 import GeoLocationCapture from "../components/GeoLocationCapture";
+import { SERVICE_LOCATIONS } from "../constants/serviceLocations";
 
 const PARTNER_TYPES = [
   { value: "dealer", label: "Dealer" },
@@ -268,7 +269,7 @@ export default function Partner() {
                 value={form.state}
                 onChange={handleChange}
                 required
-                options={[{ value: "", label: "Select state" }, { value: "Odisha", label: "Odisha" }, { value: "West Bengal", label: "West Bengal" }]}
+                options={[{ value: "", label: "Select state" }, ...SERVICE_LOCATIONS.map(({ label }) => ({ value: label, label }))]}
               />
               <Field label="District" name="district" value={form.district} onChange={handleChange} placeholder="Enter your district" required />
               <Field

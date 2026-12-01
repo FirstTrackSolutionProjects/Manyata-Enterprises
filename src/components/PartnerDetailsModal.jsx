@@ -3,6 +3,7 @@ import { FileText, Handshake, Pencil, X } from "lucide-react";
 import { apiFetch, fileUrl, updatePartner, uploadFilesToS3 } from "../services/api";
 import CameraFileInput from "./CameraFileInput";
 import PartnerReferralPicker from "./PartnerReferralPicker";
+import { PARTNER_LOCATIONS } from "../constants/serviceLocations";
 
 const PARTNER_TYPES = [
   ["super_vendor", "Super-vendor"],
@@ -15,7 +16,7 @@ const SYSTEM_TYPES = [
   ["on_grid", "On-Grid System"],
   ["hybrid", "Hybrid System"],
 ];
-const PARTNER_LOCATIONS = [["odisha", "Odisha"], ["west_bengal", "West Bengal"]];
+const PARTNER_LOCATION_OPTIONS = PARTNER_LOCATIONS.map(({ key, label }) => [key, label]);
 const FIELDS = [
   ["partnerType", "Partner Type", "select"],
   ["commissionModel", "Commission", "commission"],
@@ -209,7 +210,7 @@ export default function PartnerDetailsModal({ partner, editing, isOwner = false,
               {label}
               {!editing ? (
                 <span className="mt-1 block rounded-lg bg-slate-50 px-3 py-2 text-sm font-normal text-navy">
-                  {key === "partnerRoles" ? form.partnerRoles.map((role) => PARTNER_TYPE_LABELS[role]).filter(Boolean).join(", ") || "—" : key === "systemTypes" ? systemLabels || "—" : key === "assignedLocations" ? form.assignedLocations.map((value) => PARTNER_LOCATIONS.find(([location]) => location === value)?.[1] || value).join(", ") || "—" : key === "commissionRates" ? form.partnerType === "sub_vendor" ? `On-Grid: ₹${Number(form.commissionRates.on_grid || 0).toLocaleString("en-IN")} · Hybrid: ₹${Number(form.commissionRates.hybrid || 0).toLocaleString("en-IN")}` : "—" : key === "partnerType" ? PARTNER_TYPES.find(([value]) => value === form[key])?.[1] || (partner.partner_type === "other" ? "Other (legacy)" : "—") : key === "commissionModel" ? COMMISSION_MODELS.find(([value]) => value === form[key])?.[1] || "—" : key === "gender" ? ({ male: "Male", female: "Female", other: "Other" }[form[key]] || "—") : form[key] || "—"}
+                  {key === "partnerRoles" ? form.partnerRoles.map((role) => PARTNER_TYPE_LABELS[role]).filter(Boolean).join(", ") || "—" : key === "systemTypes" ? systemLabels || "—" : key === "assignedLocations" ? form.assignedLocations.map((value) => PARTNER_LOCATION_OPTIONS.find(([location]) => location === value)?.[1] || value).join(", ") || "—" : key === "commissionRates" ? form.partnerType === "sub_vendor" ? `On-Grid: ₹${Number(form.commissionRates.on_grid || 0).toLocaleString("en-IN")} · Hybrid: ₹${Number(form.commissionRates.hybrid || 0).toLocaleString("en-IN")}` : "—" : key === "partnerType" ? PARTNER_TYPES.find(([value]) => value === form[key])?.[1] || (partner.partner_type === "other" ? "Other (legacy)" : "—") : key === "commissionModel" ? COMMISSION_MODELS.find(([value]) => value === form[key])?.[1] || "—" : key === "gender" ? ({ male: "Male", female: "Female", other: "Other" }[form[key]] || "—") : form[key] || "—"}
                 </span>
               ) : type === "select" ? (
                 <>
@@ -269,7 +270,7 @@ export default function PartnerDetailsModal({ partner, editing, isOwner = false,
                 </span>
               ) : type === "locations" ? (
                 <span className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {PARTNER_LOCATIONS.map(([value, optionLabel]) => (
+                  {PARTNER_LOCATION_OPTIONS.map(([value, optionLabel]) => (
                     <label key={value} className="flex items-center gap-2 rounded-lg border border-navy/10 p-3 text-sm font-normal text-navy">
                       <input type="checkbox" checked={form.assignedLocations.includes(value)} onChange={() => setForm({ ...form, assignedLocations: form.assignedLocations.includes(value) ? form.assignedLocations.filter((item) => item !== value) : [...form.assignedLocations, value] })} className="accent-amber" />
                       {optionLabel}
