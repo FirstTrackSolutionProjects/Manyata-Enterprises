@@ -51,7 +51,7 @@ const fadeUp = {
 
 export default function SchemeSubsidy() {
   return (
-    <section id="scheme" className="bg-navy py-20 text-white lg:py-28">
+    <section className="bg-navy py-14 text-white lg:py-20">
       <div className="mx-auto max-w-[1200px] px-5 lg:px-8">
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
           <div>

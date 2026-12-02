@@ -49,9 +49,9 @@ const fadeUp = {
   viewport: { once: true, amount: 0.2 },
 };
 
-export default function SchemeSubsidy() {
+export default function SubsidyWestBengal() {
   return (
-    <section id="scheme" className="bg-offwhite py-20 text-navy lg:py-28">
+    <section className="bg-amber-soft py-14 text-navy lg:py-20">
       <div className="mx-auto max-w-[1200px] px-5 lg:px-8">
         <div className="grid gap-14 lg:grid-cols-2 lg:gap-20">
           <div>
