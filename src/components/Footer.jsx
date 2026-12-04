@@ -23,27 +23,27 @@ const BRANCHES = [
   {
     name: "Registered Office",
     address: "Dagarapada, Khaira, Baleswar, Odisha - 756047",
-    phones: ["8114721300", "9827951364"],
+    phones: ["8114721300", "7077720111"],
   },
   {
     name: "Head Office",
     address: "College Square, Soro, Balasore, Odisha - 756045",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
   {
     name: "Corporate Office",
     address: "Saheed Nagar, Bhubaneswar, Odisha - 751007",
-    phones: ["8114721300", "9827951364"],
+    phones: ["8114721300", "7077720111"],
   },
   {
     name: "Rourkela Branch",
     address: "Bisra Road, Near Arundhati Jewellers, Rourkela, Sundargarh, Odisha - 770036",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
   {
     name: "Kolkata Branch",
     address: "At: Baruipur Nera HP Petrol Pump, Kolkata, West Bengal - 700144",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
 ];
 
@@ -54,7 +54,7 @@ const SOCIALS = [
   { label: "X", href: "https://x.com/" },
   { label: "LinkedIn", href: "https://linkedin.com/" },
   { label: "YouTube", href: "https://youtube.com/" },
-  { label: "WhatsApp", href: "https://wa.me/919827951364" },
+  { label: "WhatsApp", href: "https://wa.me/917077720111" },
 ];
 
 function SocialIcon({ name }) {
