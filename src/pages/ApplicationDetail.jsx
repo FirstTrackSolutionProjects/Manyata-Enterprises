@@ -54,6 +54,7 @@ import PartnerNetworkFields from "../components/PartnerNetworkFields";
 import CameraFileInput from "../components/CameraFileInput";
 import { formatApplicationLocation } from "../utils/applicationLocation";
 import { isTejashHrEmployee } from "../utils/employeeRoles";
+import CustomerDocumentPanel from "../components/CustomerDocumentPanel";
 
 /* ── UI-only helpers (styles, icons) ───────────────── */
 
@@ -314,6 +315,8 @@ export default function ApplicationDetail() {
       </div>
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
+
+      {["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && (canEdit || canDownload) && <CustomerDocumentPanel app={app} canEdit={canEdit} canDownload={canDownload} onSaved={load} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
