@@ -70,8 +70,8 @@ const contactCards = [
   {
     icon: Phone,
     label: "Call us",
-    lines: ["+91 8114721300", "+91 9827951364"],
-    hrefs: ["tel:+918114721300", "tel:+919827951364"],
+    lines: ["+91 8114721300", "+91 7077720111"],
+    hrefs: ["tel:+918114721300", "tel:+917077720111"],
   },
   {
     icon: Mail,
@@ -91,27 +91,27 @@ const officeLocations = [
   {
     label: "Registered Office",
     address: "Dagarapada, Khaira, Baleswar, Odisha - 756047",
-    phones: ["8114721300", "9827951364"],
+    phones: ["8114721300", "7077720111"],
   },
   {
     label: "Head Office",
     address: "College Square, Soro, Balasore, Odisha - 756045",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
   {
     label: "Corporate Office",
     address: "Saheed Nagar, Bhubaneswar, Odisha - 751007",
-    phones: ["8114721300", "9827951364"],
+    phones: ["8114721300", "7077720111"],
   },
   {
     label: "Rourkela Branch",
     address: "Bisra Road, Near Arundhati Jewellers, Rourkela, Sundargarh, Odisha - 770036",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
   {
     label: "Kolkata Branch",
     address: "Baruipur Nera HP Petrol Pump, Kolkata, West Bengal - 700144",
-    phones: ["9827951364", "8114721300"],
+    phones: ["7077720111", "8114721300"],
   },
 ];
 
