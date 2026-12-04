@@ -21,7 +21,7 @@ const blank = (app) => ({
   paymentTerms: "",
 });
 
-export default function CustomerDocumentPanel({ app, canEdit, canDownload, onSaved }) {
+export default function CustomerDocumentPanel({ app, canEdit, canDownload, canDownloadQuotation, documentTypes, onSaved }) {
   const [data, setData] = useState(() => {
     let existing = app.commercial_document_data;
     if (typeof existing === "string") { try { existing = JSON.parse(existing); } catch { existing = null; } }
@@ -73,8 +73,8 @@ export default function CustomerDocumentPanel({ app, canEdit, canDownload, onSav
       <button type="button" onClick={save} disabled={saving} className="mt-4 inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50"><Save size={16} />{saving ? "Saving…" : "Save document details"}</button>
     </div>}
 
-    {canDownload && <div className="mt-6 border-t border-navy/10 pt-5"><h4 className="font-bold text-navy">Download customer files</h4><div className="mt-3 grid gap-3 sm:grid-cols-3">{["agreement", "quotation", "invoice"].map((type) => <div key={type} className="rounded-xl border border-navy/10 p-3"><p className="mb-2 font-semibold capitalize text-navy">{type}</p><div className="flex gap-2">{["pdf", "docx"].map((format) => <button key={format} type="button" disabled={Boolean(downloading)} onClick={() => download(type, format)} className="inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-3 py-2 text-xs font-bold uppercase text-navy disabled:opacity-50"><Download size={13} />{downloading === `${type}-${format}` ? "…" : format}</button>)}</div></div>)}</div></div>}
+    {documentTypes.length > 0 && <div className="mt-6 border-t border-navy/10 pt-5"><h4 className="font-bold text-navy">Download customer files</h4><div className="mt-3 grid gap-3 sm:grid-cols-3">{documentTypes.map((type) => <div key={type} className="rounded-xl border border-navy/10 p-3"><p className="mb-2 font-semibold capitalize text-navy">{type}</p><div className="flex gap-2">{["pdf", "docx"].map((format) => <button key={format} type="button" disabled={Boolean(downloading)} onClick={() => download(type, format)} className="inline-flex items-center gap-1.5 rounded-full bg-amber-soft px-3 py-2 text-xs font-bold uppercase text-navy disabled:opacity-50"><Download size={13} />{downloading === `${type}-${format}` ? "…" : format}</button>)}</div></div>)}</div></div>}
     {message && <p className="mt-3 text-sm font-semibold text-emerald-700">{message}</p>}{error && <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p>}
-    {!canEdit && !canDownload && <p className="mt-4 text-sm text-muted">The Owner must grant application edit or download access to see and manage these files.</p>}
+    {!canEdit && !canDownload && !canDownloadQuotation && <p className="mt-4 text-sm text-muted">The Owner must grant application edit, download, or quotation access to see and manage these files.</p>}
   </section>;
 }
