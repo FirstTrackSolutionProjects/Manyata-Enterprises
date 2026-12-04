@@ -10,6 +10,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { fileUrl, getMyCommissionPayouts, getMyPartnerApplications, getMyPartnerHierarchy, setMyChildPartnerCommission } from "../services/api";
 import { hasActionPermission } from "../utils/permissions";
 import { formatApplicationLocation } from "../utils/applicationLocation";
+import { PARTNER_LOCATIONS, partnerLocationLabel } from "../constants/serviceLocations";
 import { APPLICATION_STATUSES, applicationStatusLabel } from "../constants/applicationStatuses";
 
 const formatDateTime = (value) => value ? new Date(value).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" }) : "—";
@@ -102,7 +103,7 @@ export default function PartnerDashboard() {
   const partnerRoles = [...new Set([user?.partnerType, ...(Array.isArray(user?.partnerRoles) ? user.partnerRoles : [])].filter(Boolean))];
   const partnerRoleLabels = partnerRoles.map((role) => PARTNER_TYPE_LABELS[role] || role);
   const [assignedLocations, setAssignedLocations] = useState(() => [...new Set(Array.isArray(user?.partnerAssignedLocations) ? user.partnerAssignedLocations : [])]);
-  const assignedLocationLabels = assignedLocations.map((location) => ({ odisha: "Odisha", west_bengal: "West Bengal" })[location]).filter(Boolean);
+  const assignedLocationLabels = assignedLocations.map(partnerLocationLabel).filter(Boolean);
   const canViewApplications = hasActionPermission(user, "applications", "view");
   const [section, setSection] = useState("dashboard");
   const [hierarchy, setHierarchy] = useState([]);
@@ -112,7 +113,7 @@ export default function PartnerDashboard() {
   const [commissionDrafts, setCommissionDrafts] = useState({});
   const [savingCommissionId, setSavingCommissionId] = useState(null);
   const [commissionNotice, setCommissionNotice] = useState("");
-  const [regionCounts, setRegionCounts] = useState({ odisha: 0, west_bengal: 0 });
+  const [regionCounts, setRegionCounts] = useState(() => Object.fromEntries(PARTNER_LOCATIONS.map(({ key }) => [key, 0])));
   const [applications, setApplications] = useState([]);
   const [total, setTotal] = useState(0);
   const [statusCounts, setStatusCounts] = useState({});
@@ -163,12 +164,14 @@ export default function PartnerDashboard() {
       setHierarchy(children);
       setIncomingCommission(response.data.partner?.incoming_commission || null);
       if (Array.isArray(response.data.partner?.assigned_locations)) setAssignedLocations([...new Set(response.data.partner.assigned_locations)]);
-      const counts = { odisha: 0, west_bengal: 0 };
+      const counts = Object.fromEntries(PARTNER_LOCATIONS.map(({ key }) => [key, 0]));
       children.forEach((partner) => {
         const state = String(partner.state || "").toLowerCase().replace(/[\s_-]/g, "");
         const assigned = Array.isArray(partner.assigned_locations) ? partner.assigned_locations : [];
-        if (assigned.includes("odisha") || (!assigned.length && ["odisha", "orissa", "udisa", "odisa"].includes(state))) counts.odisha += 1;
-        if (assigned.includes("west_bengal") || (!assigned.length && ["westbengal", "westbangol", "westbangal", "kolkata"].includes(state))) counts.west_bengal += 1;
+        for (const { key } of PARTNER_LOCATIONS) {
+          const aliases = key === "odisha" ? ["odisha", "orissa", "udisa", "odisa"] : key === "west_bengal" ? ["westbengal", "westbangol", "westbangal", "kolkata"] : [key.replace(/_/g, "")];
+          if (assigned.includes(key) || (!assigned.length && aliases.includes(state))) counts[key] += 1;
+        }
       });
       setRegionCounts(counts);
     }).catch(() => {
@@ -290,7 +293,7 @@ export default function PartnerDashboard() {
 
           {/* Region counts */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:max-w-4xl">
-            {[["Odisha partners in your chain", regionCounts.odisha], ["West Bengal partners in your chain", regionCounts.west_bengal]].map(([label, count]) => <div key={label} className={`${cardBase} flex items-center justify-between gap-4 p-5`}>
+            {PARTNER_LOCATIONS.map(({ key, label }) => [`${label} partners in your chain`, regionCounts[key]]).map(([label, count]) => <div key={label} className={`${cardBase} flex items-center justify-between gap-4 p-5`}>
               <div><p className="text-xs font-semibold text-muted">{label}</p><p className="mt-2 text-3xl font-extrabold text-navy">{count}</p></div>
               <IconChip icon={Layers} />
             </div>)}
@@ -376,7 +379,7 @@ export default function PartnerDashboard() {
           {showApplicationFilters && <div className={`${cardBase} p-5`}>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <label className="text-xs font-semibold text-muted">Status<select value={applicationFilters.status} onChange={(event) => setFilter("status", event.target.value)} className={inputBase}><option value="">All statuses</option>{APPLICATION_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}</select></label>
-              <label className="text-xs font-semibold text-muted">Location<select value={applicationFilters.location} onChange={(event) => setFilter("location", event.target.value)} className={inputBase}><option value="">All assigned locations</option>{assignedLocationLabels.map((location) => <option key={location} value={location === "West Bengal" ? "kolkata" : "odisha"}>{location}</option>)}</select></label>
+              <label className="text-xs font-semibold text-muted">Location<select value={applicationFilters.location} onChange={(event) => setFilter("location", event.target.value)} className={inputBase}><option value="">All assigned locations</option>{assignedLocations.map((location) => <option key={location} value={location === "west_bengal" ? "kolkata" : location}>{partnerLocationLabel(location)}</option>)}</select></label>
               <label className="text-xs font-semibold text-muted">Sales Executive<input value={applicationFilters.salesExecutive} onChange={(event) => setFilter("salesExecutive", event.target.value)} placeholder="Search Sales Executive name" className={inputBase} /></label>
               <label className="text-xs font-semibold text-muted">System Type<select value={applicationFilters.systemType} onChange={(event) => setFilter("systemType", event.target.value)} className={inputBase}><option value="">All types</option><option value="on-grid">On-Grid</option><option value="hybrid">Hybrid</option></select></label>
               <label className="text-xs font-semibold text-muted">System Size<select value={applicationFilters.systemSize} onChange={(event) => setFilter("systemSize", event.target.value)} className={inputBase}><option value="">All sizes</option>{["1kw", "2kw", "3kw", "5kw", "10kw"].map((size) => <option key={size} value={size}>{titleCase(size)}</option>)}</select></label>

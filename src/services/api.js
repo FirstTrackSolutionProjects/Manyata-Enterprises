@@ -302,6 +302,27 @@ export const downloadApplicationPdf = (id) => {
   window.open(`${API_URL}/applications/${id}/pdf`, "_blank");
 };
 
+export const saveCustomerDocumentData = (id, data) =>
+  apiFetch(`/applications/${id}/customer-documents`, { method: "PUT", body: JSON.stringify(data) });
+
+export const downloadCustomerDocument = async (id, type, format) => {
+  const response = await fetch(`${API_URL}/applications/${id}/customer-documents/${type}/${format}`, { credentials: "include" });
+  if (!response.ok) {
+    let message = "Could not download the customer document.";
+    try { const body = await response.json(); message = body.message || message; } catch { /* keep default */ }
+    throw new Error(message);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/i)?.[1] || `${type}.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+};
+
 /**
  * Build a full URL for an uploaded file path stored in DB.
  * Path may be like "uploads/applications/xyz.jpg".

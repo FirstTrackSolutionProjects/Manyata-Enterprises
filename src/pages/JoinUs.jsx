@@ -257,7 +257,7 @@ export default function JoinUs() {
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Institution Name" name="institutionName" value={form.institutionName} onChange={handleChange} placeholder="Enter your institution name" />
               <Field label="Year of Passing" name="yearOfPassing" value={form.yearOfPassing} onChange={handleChange} placeholder="Eg: 2023" />
-              {form.experience === "fresher" && <FileUpload label="Education Certificate / Marksheet" name="educationCertificate" />}
+              <FileUpload label="Education Certificate / Marksheet" name="educationCertificate" />
             </div>
           </FormCard>
 

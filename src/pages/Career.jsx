@@ -26,6 +26,8 @@ const ROLE =[
   {value:"HR Intern",label:"HR Intern"},
   {value:"HR Executive",label:"HR Executive"},
   {value:"Back Office Executive",label:"Back Office Executive"},
+  {value:"Tele Caller",label:"Tele Caller"},
+  {value:"Sales Coordinator",label:"Sales Coordinator"},
   {value:"Sales Executive",label:"Sales Executive"},
   {value:"Sr. Sales Executive",label:"Sr. Sales Executive"},
   {value:"Sales Manager",label:"Sales Manager"},

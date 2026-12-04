@@ -97,7 +97,7 @@ import {
 import { hasActionPermission } from "../utils/permissions";
 import { isHrEmployee, isTejashHrEmployee } from "../utils/employeeRoles";
 import { formatApplicationLocation } from "../utils/applicationLocation";
-import { SERVICE_LOCATIONS, locationLabel } from "../constants/serviceLocations";
+import { SERVICE_LOCATIONS, PARTNER_LOCATIONS, locationLabel, partnerLocationLabel } from "../constants/serviceLocations";
 import AttendanceDashboard from "./AttendanceDashboard";
 
 const TECHNICAL_APPLICATION_STATUS_VALUES = ["technical_installation_pending", "technical_installation_half_work_done", "technical_installation_completed"];
@@ -2004,8 +2004,8 @@ function EmployeesTab() {
                       ? u.permissions.map((permission) => ({ applications: "Applications", installations: "Installation", employees: "Employees", partners: "Partners", branches: "Branches", submissions: "Submissions" }[permission] || permission)).join(", ")
                       : "No dashboard access"}
                     {u.actionPermissions && <div className="mt-1 text-[11px] leading-4 text-muted">{["applications", "installations", "partners"].filter((module) => u.permissions?.includes(module)).map((module) => {
-                      const actionList = module === "partners" ? ["export"] : ["view", "edit", "download", "export"];
-                      const granted = actionList.filter((action) => u.actionPermissions?.[module]?.[action]).map((action) => action === "export" ? "Excel export" : action[0].toUpperCase() + action.slice(1));
+                      const actionList = module === "partners" ? ["export"] : module === "applications" ? ["view", "edit", "download", "quotation", "export"] : ["view", "edit", "download", "export"];
+                      const granted = actionList.filter((action) => u.actionPermissions?.[module]?.[action]).map((action) => action === "export" ? "Excel export" : action === "quotation" ? "Quotation access" : action[0].toUpperCase() + action.slice(1));
                       return `${module === "applications" ? "Applications" : module === "installations" ? "Installation" : "Partners"}: ${granted.join(" / ") || "No actions"}`;
                     }).join(" · ")}</div>}
                     {u.locationPermissions?.branchIds?.length > 0 && <div className="mt-1 text-[11px] leading-4 text-muted">Application branches: {u.locationPermissions.branchIds.map((id) => branches.find((branch) => Number(branch.id) === Number(id))?.name || `#${id}`).join(", ")}</div>}
@@ -2413,6 +2413,7 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
     edit: employee?.actionPermissions ? Boolean(employee.actionPermissions?.[module]?.edit) : existingModules.includes(module),
     download: employee?.actionPermissions ? Boolean(employee.actionPermissions?.[module]?.download) : existingModules.includes(module),
     export: Boolean(employee?.actionPermissions?.[module]?.export),
+    ...(module === "applications" ? { quotation: Boolean(employee?.actionPermissions?.applications?.quotation || employee?.actionPermissions?.applications?.download) } : {}),
     statusUpdates: Array.isArray(employee?.actionPermissions?.[module]?.statusUpdates)
       ? module === "applications"
         ? normalizeApplicationStatusPermissionValues(employee.actionPermissions[module].statusUpdates)
@@ -2444,7 +2445,7 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
     ...current,
     permissions: checked ? [...new Set([...current.permissions, module])] : current.permissions.filter((permission) => permission !== module),
     ...(["applications", "installations"].includes(module) ? {
-      actionPermissions: { ...current.actionPermissions, [module]: { ...current.actionPermissions[module], view: checked, edit: checked, download: checked } },
+      actionPermissions: { ...current.actionPermissions, [module]: { ...current.actionPermissions[module], view: checked, edit: checked, download: checked, ...(module === "applications" ? { quotation: checked } : {}) } },
     } : module === "partners" && !checked ? { actionPermissions: { ...current.actionPermissions, partners: { export: false } } } : {}),
   }));
 
@@ -2645,7 +2646,8 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
                     {label}
                   </label>
                   {["applications", "installations"].includes(value) && form.permissions.includes(value) && <div className="mt-2 border-t border-navy/10 pt-2"><p className="mb-1 text-[11px] font-semibold text-muted">Location access</p><div className="flex flex-wrap gap-x-3 gap-y-1">{SERVICE_LOCATIONS.map(({ key, label }) => { const location = key === "kolkata" ? "west_bengal" : key; return <label key={location} className="flex items-center gap-1.5 text-xs text-navy/80"><input type="checkbox" checked={Boolean(form.locationPermissions?.[value]?.includes(location))} onChange={(event) => toggleLocationPermission(value, location, event.target.checked)} className="accent-amber" />{label}</label>; })}</div>{value === "applications" && <div className="mt-2 border-t border-navy/10 pt-2"><p className="mb-1 text-[11px] font-semibold text-muted">Branch access (optional; overrides state access)</p><div className="max-h-32 space-y-1 overflow-y-auto">{branches.map((branch) => <label key={branch.id} className="flex items-center gap-2 text-xs text-navy/80"><input type="checkbox" checked={Boolean(form.locationPermissions?.branchIds?.map(Number).includes(Number(branch.id)))} onChange={(event) => toggleBranchPermission(branch.id, event.target.checked)} className="accent-amber" /><span>{branch.name} ({branch.code})</span><span className="text-muted">{[branch.district, branch.state].filter(Boolean).join(", ")}</span></label>)}</div><p className="mt-1 text-[10px] text-muted">Selected branches restrict this employee to applications from those branches.</p></div>}</div>}
-                  {["applications", "installations", "partners"].includes(value) && form.permissions.includes(value) && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-navy/10 pt-2">{(value === "partners" ? [["export", "Excel export"]] : [["view", "View"], ["edit", "Edit"], ["download", "PDF download"], ["export", "Excel export"]]).map(([action, actionLabel]) => <label key={action} className="flex items-center gap-1.5 text-xs text-navy/80"><input type="checkbox" checked={Boolean(form.actionPermissions[value]?.[action])} disabled={value !== "partners" && action !== "view" && !form.actionPermissions[value]?.view} onChange={(event) => toggleAction(value, action, event.target.checked)} className="accent-amber" />{actionLabel}</label>)}</div>}
+                  {["applications", "installations", "partners"].includes(value) && form.permissions.includes(value) && <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-navy/10 pt-2">{(value === "partners" ? [["export", "Excel export"]] : value === "applications" ? [["view", "View"], ["edit", "Edit"], ["download", "PDF download"], ["quotation", "Quotation access"], ["export", "Excel export"]] : [["view", "View"], ["edit", "Edit"], ["download", "PDF download"], ["export", "Excel export"]]).map(([action, actionLabel]) => <label key={action} className="flex items-center gap-1.5 text-xs text-navy/80"><input type="checkbox" checked={Boolean(form.actionPermissions[value]?.[action])} disabled={value !== "partners" && action !== "view" && !form.actionPermissions[value]?.view} onChange={(event) => toggleAction(value, action, event.target.checked)} className="accent-amber" />{actionLabel}</label>)}</div>}
+                  {value === "applications" && form.permissions.includes(value) && <p className="mt-1 text-[10px] text-muted">PDF download includes all customer documents. Quotation access can be granted separately for quotation-only access.</p>}
                   {["applications", "installations"].includes(value) && form.permissions.includes(value) && <details className="mt-2 border-t border-navy/10 pt-2">
                     <summary className="cursor-pointer text-[11px] font-semibold text-navy">Role-wise Status access ({(form.actionPermissions[value]?.statusUpdates || []).filter((status) => status !== "loan_visible").length})</summary>
                     <div className="mt-2 rounded-lg border border-navy/10 bg-white p-2">
@@ -3564,7 +3566,7 @@ function SubmissionList({ type }) {
       if (isPartners && searchValue.trim()) query.set("search", searchValue.trim());
       if (isPartners && statusFilter) query.set("status", statusFilter);
       if (isPartners && locationFilter.trim()) query.set("city", locationFilter.trim());
-      if (isPartners && stateFilter) query.set("location", stateFilter === "West Bengal" ? "west_bengal" : "odisha");
+      if (isPartners && stateFilter) query.set("location", stateFilter);
       if (isPartners && partnerTypeFilter) query.set("partnerType", partnerTypeFilter);
       if (isPartners && systemTypeFilter) query.set("systemType", systemTypeFilter);
       if (isPartners && salesExecutiveFilter) query.set("salesExecutiveId", salesExecutiveFilter);
@@ -3739,8 +3741,8 @@ function SubmissionList({ type }) {
     const normalizedAssignedLocations = (Array.isArray(assignedLocations) ? assignedLocations : []).map((location) => String(location).trim().toLowerCase().replace(/[\s-]+/g, "_"));
     const stateMatches = !stateFilter || (isPartners
       ? normalizedAssignedLocations.length
-        ? normalizedAssignedLocations.includes(stateFilter.toLowerCase() === "west bengal" ? "west_bengal" : "odisha")
-        : String(item.state || "").trim().toLowerCase() === stateFilter.toLowerCase()
+        ? normalizedAssignedLocations.includes(stateFilter.toLowerCase().replace(/[\s-]+/g, "_"))
+        : String(item.state || "").trim().toLowerCase().replace(/[\s-]+/g, "_") === stateFilter.toLowerCase()
       : String(item.state || "").trim().toLowerCase() === stateFilter.toLowerCase());
     return matchesSearch && (!nameFilter || recordName.includes(nameFilter.trim().toLowerCase())) && (!emailFilter || String(item.email || "").toLowerCase().includes(emailFilter.trim().toLowerCase())) && (!phoneFilter || String(item.phone || item.phone_number || "").toLowerCase().includes(phoneFilter.trim().toLowerCase())) && (!statusFilter || item.status === statusFilter) && (!locationFilter || String(item.location || item.city || "").toLowerCase().includes(locationFilter.trim().toLowerCase())) && stateMatches && (!systemTypeFilter || partnerSystemTypes.includes(systemTypeFilter)) && (!systemSizeFilter || String(item.system_size || "") === systemSizeFilter) && (!partnerTypeFilter || partnerRoles.includes(partnerTypeFilter));
   }), { fromDate, toDate, sortBy, sortOrder, nameKey: isPartners ? "company_name" : isContacts ? "name" : "first_name" });
@@ -3757,7 +3759,7 @@ function SubmissionList({ type }) {
     <div className="space-y-4">
       <h2 className="text-sm font-bold text-navy">{isPartners ? "Partners" : isJoinUs ? "Join Us Submissions" : isCareers ? "Career Applications" : "Contact Submissions"}</h2>
       {isPartners && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        {[["Total Partners", "total"], ["Super-vendors", "super_vendor"], ["Vendors", "vendor"], ["Sub-vendors", "sub_vendor"], ["Dealers", "dealer"], ["Odisha", "odisha"], ["West Bengal", "west_bengal"]].map(([label, key]) => <div key={key} className="rounded-2xl border border-navy/10 bg-white p-4"><p className="text-xs font-semibold text-muted">{label}</p><p className="mt-2 text-2xl font-extrabold text-navy">{partnerCounts?.[key] ?? "—"}</p></div>)}
+        {[["Total Partners", "total"], ["Super-vendors", "super_vendor"], ["Vendors", "vendor"], ["Sub-vendors", "sub_vendor"], ["Dealers", "dealer"], ...PARTNER_LOCATIONS.map(({ key, label }) => [label, key])].map(([label, key]) => <div key={key} className="rounded-2xl border border-navy/10 bg-white p-4"><p className="text-xs font-semibold text-muted">{label}</p><p className="mt-2 text-2xl font-extrabold text-navy">{partnerCounts?.[key] ?? "—"}</p></div>)}
       </div>}
       <div className="flex w-full flex-wrap gap-3">
           <div className="relative min-w-[240px] flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" /><input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); load(1, false, event.currentTarget.value); } }} placeholder={`Search ${isPartners ? "partners" : isJoinUs ? "Join Us submissions" : isCareers ? "career applications" : "contacts"}...`} className="w-full rounded-lg border border-navy/15 py-2.5 pl-9 pr-3.5 text-sm focus:border-amber focus:outline-none" /></div>
@@ -3776,7 +3778,7 @@ function SubmissionList({ type }) {
               if (partnerTypeFilter) params.set("partnerType", partnerTypeFilter);
               if (systemTypeFilter) params.set("systemType", systemTypeFilter);
               if (salesExecutiveFilter) params.set("salesExecutiveId", salesExecutiveFilter);
-              if (stateFilter) params.set("location", stateFilter === "West Bengal" ? "west_bengal" : "odisha");
+              if (stateFilter) params.set("location", stateFilter);
               if (fromDate) params.set("fromDate", fromDate);
               if (toDate) params.set("toDate", toDate);
               params.set("sortBy", sortBy);
@@ -3798,7 +3800,7 @@ function SubmissionList({ type }) {
         {isPartners && <FilterInput label="Location" value={locationFilter} onChange={setLocationFilter} />}
         {(isJoinUs || isCareers || isContacts) && <FilterSelect label={isContacts ? "City" : "Location"} value={locationFilter} onChange={setLocationFilter} options={availableLocations.map((value) => ({ value, label: value === "kolkata" ? "West Bengal" : value === "odisha" ? "Odisha" : value }))} placeholder="All locations" />}
         {(isJoinUs || isCareers) && <FilterSelect label="State" value={stateFilter} onChange={setStateFilter} options={availableStates.map((value) => ({ value, label: value }))} placeholder="All states" />}
-        {isPartners && <FilterSelect label="Assigned Location" value={stateFilter} onChange={setStateFilter} options={[{ value: "Odisha", label: "Odisha" }, { value: "West Bengal", label: "West Bengal" }]} placeholder="All assigned locations" />}
+        {isPartners && <FilterSelect label="Assigned Location" value={stateFilter} onChange={setStateFilter} options={PARTNER_LOCATIONS.map(({ key, label }) => ({ value: key, label }))} placeholder="All assigned locations" />}
         {isPartners && <FilterSelect label="Partner Type" value={partnerTypeFilter} onChange={setPartnerTypeFilter} options={[{ value: "super_vendor", label: "Super-vendor" }, { value: "vendor", label: "Vendor" }, { value: "sub_vendor", label: "Sub-vendor" }, { value: "dealer", label: "Dealer" }]} placeholder="All partner types" />}
         {isPartners && <FilterSelect label="Sales Executive" value={salesExecutiveFilter} onChange={setSalesExecutiveFilter} options={salesExecutiveEmployees.map((employee) => ({ value: String(employee.id), label: employee.name }))} placeholder="All Sales Executives" />}
         {isPartners && <FilterSelect label="System Type" value={systemTypeFilter} onChange={setSystemTypeFilter} options={[{ value: "on_grid", label: "On-Grid" }, { value: "hybrid", label: "Hybrid" }]} placeholder="All types" />}
@@ -3850,7 +3852,7 @@ function SubmissionList({ type }) {
               {isPartners && <td className="p-3 whitespace-nowrap">{it.sales_executive_name || "Not assigned"}</td>}
               {isJoinUs && <><td className="p-3 whitespace-nowrap">{it.location || "-"}</td><td className="p-3 whitespace-nowrap">{it.state || "-"}</td><td className="p-3 whitespace-nowrap">{it.district || "-"}</td></>}
               {isCareers && <><td className="p-3 whitespace-nowrap">{it.location || "-"}</td><td className="p-3 whitespace-nowrap">{it.state || "-"}</td><td className="p-3 whitespace-nowrap">{it.district || "-"}</td></>}
-              {isPartners && <><td className="p-3 whitespace-nowrap">{(Array.isArray(it.partner_roles) ? [...new Set([it.partner_type, ...it.partner_roles])] : [it.partner_type]).map((role) => ({ super_vendor: "Super-vendor", vendor: "Vendor", sub_vendor: "Sub-vendor", sub_vendor_commission: "Sub-vendor", dealer: "Dealer" })[role] || role).filter(Boolean).join(" · ") || "-"}</td><td className="p-3 whitespace-nowrap">{(() => { let locations = it.assigned_locations || []; if (typeof locations === "string") { try { locations = JSON.parse(locations); } catch { locations = []; } } return (Array.isArray(locations) ? locations : []).map((location) => ({ odisha: "Odisha", west_bengal: "West Bengal" })[String(location).toLowerCase().replace(/[\s-]+/g, "_")]).filter(Boolean).join(" · ") || "-"; })()}</td><td className="p-3 whitespace-nowrap">{it.referrer_company_name || it.referrer_contact_name || "Owner / Not assigned"}</td></>}
+              {isPartners && <><td className="p-3 whitespace-nowrap">{(Array.isArray(it.partner_roles) ? [...new Set([it.partner_type, ...it.partner_roles])] : [it.partner_type]).map((role) => ({ super_vendor: "Super-vendor", vendor: "Vendor", sub_vendor: "Sub-vendor", sub_vendor_commission: "Sub-vendor", dealer: "Dealer" })[role] || role).filter(Boolean).join(" · ") || "-"}</td><td className="p-3 whitespace-nowrap">{(() => { let locations = it.assigned_locations || []; if (typeof locations === "string") { try { locations = JSON.parse(locations); } catch { locations = []; } } return (Array.isArray(locations) ? locations : []).map((location) => partnerLocationLabel(String(location).toLowerCase().replace(/[\s-]+/g, "_"))).filter(Boolean).join(" · ") || "-"; })()}</td><td className="p-3 whitespace-nowrap">{it.referrer_company_name || it.referrer_contact_name || "Owner / Not assigned"}</td></>}
               <td className="p-3 whitespace-nowrap">
                 <StatusBadge status={it.status} isPartner={isPartners} />
               </td>
