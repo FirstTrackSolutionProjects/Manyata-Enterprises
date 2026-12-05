@@ -1234,9 +1234,13 @@ function ApplicationsTab({ initialLocation = "" }) {
       v !== "" &&
       v !== EMPTY_FILTERS[k]
   ).length;
-  const visibleApplicationFilterStatusOptions = user?.role === "owner" || isHrEmployee(user)
+  const hasCustomerSideBankForwardAccess = user?.role === "owner"
+    || (Array.isArray(user?.actionPermissions?.applications?.statusUpdates)
+      && normalizeApplicationStatusPermissionValues(user.actionPermissions.applications.statusUpdates).includes("customer_side_bank_forward"));
+  const visibleApplicationFilterStatusOptions = (user?.role === "owner" || isHrEmployee(user)
     ? APPLICATION_STATUSES
-    : getApplicationUpdateStatusOptions(user);
+    : getApplicationUpdateStatusOptions(user))
+    .filter((status) => status.value !== "customer_side_bank_forward" || hasCustomerSideBankForwardAccess);
   const applicationStatusCountAliases = {
     customer_side_bank_forward: ["customer_side_bank_forward", "vendor_side_bank_forward"],
     customer_side_bank_forward_pending: ["customer_side_bank_forward_pending", "vendor_side_pending_for_bank_forward"],
@@ -1287,7 +1291,9 @@ function ApplicationsTab({ initialLocation = "" }) {
     "loan_disbursed_successfully_phase_1", "loan_disbursed_phase_2", "customer_full_loan_amount_disbursed",
   ]);
   const additionalRegionalStatusCards = Object.entries(applicationStatusCounts)
-    .filter(([status, count]) => status !== "loan_visible" && Number(count || 0) > 0 && !regionalCardCoveredStatuses.has(status))
+    .filter(([status, count]) => status !== "loan_visible"
+      && (hasCustomerSideBankForwardAccess || !["customer_side_bank_forward", "vendor_side_bank_forward"].includes(status))
+      && Number(count || 0) > 0 && !regionalCardCoveredStatuses.has(status))
     .map(([status, count]) => [
       String(status || "").trim() ? applicationStatusLabel(status) : "Status Not Set",
       Number(count),
@@ -1309,7 +1315,7 @@ function ApplicationsTab({ initialLocation = "" }) {
             ["Customer Not Interested", Number(applicationStatusCounts.customer_not_interested || 0)],
             ["Rejected", Number(applicationStatusCounts.rejected || 0)],
           ] : []),
-          ["Customer Side - Bank Forward", Number(applicationStatusCounts.customer_side_bank_forward || 0) + Number(applicationStatusCounts.vendor_side_bank_forward || 0)],
+          ...(hasCustomerSideBankForwardAccess ? [["Customer Side - Bank Forward", Number(applicationStatusCounts.customer_side_bank_forward || 0) + Number(applicationStatusCounts.vendor_side_bank_forward || 0)]] : []),
           ["Customer Side - Documents Issue", Number(applicationStatusCounts.customer_side_documents_issue || 0)],
           ["Bank Rejected", Number(applicationStatusCounts.bank_reject || 0)],
           ["Loan Disbursed", Number(applicationStatusCounts.loan_disbursed_successfully_phase_1 || 0) + Number(applicationStatusCounts.loan_disbursed_phase_2 || 0) + Number(applicationStatusCounts.customer_full_loan_amount_disbursed || 0)],
