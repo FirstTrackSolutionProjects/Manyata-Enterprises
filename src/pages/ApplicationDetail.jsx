@@ -317,7 +317,7 @@ export default function ApplicationDetail() {
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
 
-      {(["consumer_login_submitted_to_govt_portal", "submitted_to_govt", "vendor_side_quotation_agreement_generated", "vendor_side_quotation_agreement_pending"].includes(app.status) && (canEdit || canDownload || canDownloadQuotation)) && <CustomerDocumentPanel app={app} canEdit={canEdit} canDownload={canDownload} canDownloadQuotation={canDownloadQuotation} documentTypes={(["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && canDownload) ? ["agreement", "quotation", "invoice"] : canDownload || canDownloadQuotation ? ["quotation"] : []} onSaved={load} />}
+      {(["consumer_login_submitted_to_govt_portal", "submitted_to_govt", "vendor_side_quotation_agreement_generated", "vendor_side_quotation_agreement_pending"].includes(app.status) && (canDownload || canDownloadQuotation)) && <CustomerDocumentPanel app={app} canDownload={canDownload} canDownloadQuotation={canDownloadQuotation} documentTypes={(["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && canDownload) ? ["agreement", "quotation", "invoice"] : canDownload || canDownloadQuotation ? ["quotation"] : []} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">

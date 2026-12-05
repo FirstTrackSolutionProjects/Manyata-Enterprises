@@ -302,9 +302,6 @@ export const downloadApplicationPdf = (id) => {
   window.open(`${API_URL}/applications/${id}/pdf`, "_blank");
 };
 
-export const saveCustomerDocumentData = (id, data) =>
-  apiFetch(`/applications/${id}/customer-documents`, { method: "PUT", body: JSON.stringify(data) });
-
 export const downloadCustomerDocument = async (id, type, format) => {
   const response = await fetch(`${API_URL}/applications/${id}/customer-documents/${type}/${format}`, { credentials: "include" });
   if (!response.ok) {
