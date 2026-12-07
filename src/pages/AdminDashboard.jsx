@@ -2293,7 +2293,7 @@ function SalarySlipModal({ employee, onClose, onGenerate, onPublished }) {
     employerEpf: Number(form.employerEpf), employerEsi: Number(form.employerEsi),
     termLifeInsurance: Number(form.termLifeInsurance), healthInsurance: Number(form.healthInsurance),
     employeeEpf: Number(form.employeeEpf), employeeEsi: Number(form.employeeEsi),
-    professionalTax: Number(form.professionalTax), advanceSalary: Number(form.advanceSalary), scheduledAdvanceRecovery, attendanceDeduction: attendanceDeductionFinal, attendanceDeductionManual: rateOverride !== "" || hoursSalaryOverride !== "" || attendanceDeductionCustomized,
+    professionalTax: Number(form.professionalTax), advanceSalary: Number(form.advanceSalary), scheduledAdvanceRecovery, scheduledAdvanceRecoveryManual: isCustomCalculation, attendanceDeduction: attendanceDeductionFinal, attendanceDeductionManual: rateOverride !== "" || hoursSalaryOverride !== "" || attendanceDeductionCustomized,
     manualNetSalary: netOverride === "" ? null : netSalary,
     attendanceStandardHours: attendancePreview?.standardHours || 0,
     attendanceWorkedHours: attendancePreview?.workedHours || 0,
