@@ -322,7 +322,14 @@ export default function ApplicationDetail() {
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
 
-      {((hasCustomerSideBankForwardAccess || ["consumer_login_submitted_to_govt_portal", "submitted_to_govt", "vendor_side_quotation_agreement_generated", "vendor_side_quotation_agreement_pending"].includes(app.status)) && (canDownloadCustomerDocuments || canDownloadCustomerQuotation)) && <CustomerDocumentPanel app={app} canDownload={canDownloadCustomerDocuments} canDownloadQuotation={canDownloadCustomerQuotation} documentTypes={hasCustomerSideBankForwardAccess || (["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && canDownload) ? ["agreement", "quotation", "invoice"] : canDownload || canDownloadQuotation ? ["quotation"] : []} />}
+      {["customer_side_bank_forward", "vendor_side_bank_forward"].includes(app.status) && hasCustomerSideBankForwardAccess && (
+        <CustomerDocumentPanel
+          app={app}
+          canDownload={canDownloadCustomerDocuments}
+          canDownloadQuotation={canDownloadCustomerQuotation}
+          documentTypes={["agreement", "quotation", "invoice"]}
+        />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
