@@ -1234,7 +1234,7 @@ function ApplicationsTab({ initialLocation = "" }) {
       v !== "" &&
       v !== EMPTY_FILTERS[k]
   ).length;
-  const hasCustomerSideBankForwardAccess = user?.role === "owner"
+  const hasCustomerSideBankForwardAccess = user?.role === "owner" || isHrEmployee(user)
     || (Array.isArray(user?.actionPermissions?.applications?.statusUpdates)
       && normalizeApplicationStatusPermissionValues(user.actionPermissions.applications.statusUpdates).includes("customer_side_bank_forward"));
   const visibleApplicationFilterStatusOptions = (user?.role === "owner" || isHrEmployee(user)

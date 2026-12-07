@@ -47,13 +47,13 @@ import {
   getApplicationForwardOptions,
   forwardApplicationToEmployee,
 } from "../services/api";
-import { applicationStatusLabel, getApplicationUpdateStatusOptions } from "../constants/applicationStatuses";
+import { applicationStatusLabel, getApplicationUpdateStatusOptions, normalizeApplicationStatusPermissionValues } from "../constants/applicationStatuses";
 import { useAuth } from "../contexts/AuthContext";
 import { hasActionPermission, hasQuotationPermission } from "../utils/permissions";
 import PartnerNetworkFields from "../components/PartnerNetworkFields";
 import CameraFileInput from "../components/CameraFileInput";
 import { formatApplicationLocation } from "../utils/applicationLocation";
-import { isTejashHrEmployee } from "../utils/employeeRoles";
+import { isHrEmployee, isTejashHrEmployee } from "../utils/employeeRoles";
 import CustomerDocumentPanel from "../components/CustomerDocumentPanel";
 
 /* ── UI-only helpers (styles, icons) ───────────────── */
@@ -106,6 +106,11 @@ export default function ApplicationDetail() {
   const canEdit = hasActionPermission(user, "applications", "edit");
   const canDownload = hasActionPermission(user, "applications", "download");
   const canDownloadQuotation = hasQuotationPermission(user);
+  const hasCustomerSideBankForwardAccess = user?.role === "owner" || isHrEmployee(user)
+    || (Array.isArray(user?.actionPermissions?.applications?.statusUpdates)
+      && normalizeApplicationStatusPermissionValues(user.actionPermissions.applications.statusUpdates).includes("customer_side_bank_forward"));
+  const canDownloadCustomerDocuments = canDownload || hasCustomerSideBankForwardAccess;
+  const canDownloadCustomerQuotation = canDownloadQuotation || hasCustomerSideBankForwardAccess;
   const canManageTechnicalAssignment = isTejashHrEmployee(user);
   const isTechnicalEmployee = user?.role === "employee" && /technical|technician|installation engineer/i.test(`${user?.designation || ""} ${user?.department || ""}`);
   const availableStatusOptions = getApplicationUpdateStatusOptions(user);
@@ -317,7 +322,7 @@ export default function ApplicationDetail() {
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
 
-      {(["consumer_login_submitted_to_govt_portal", "submitted_to_govt", "vendor_side_quotation_agreement_generated", "vendor_side_quotation_agreement_pending"].includes(app.status) && (canDownload || canDownloadQuotation)) && <CustomerDocumentPanel app={app} canDownload={canDownload} canDownloadQuotation={canDownloadQuotation} documentTypes={(["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && canDownload) ? ["agreement", "quotation", "invoice"] : canDownload || canDownloadQuotation ? ["quotation"] : []} />}
+      {((hasCustomerSideBankForwardAccess || ["consumer_login_submitted_to_govt_portal", "submitted_to_govt", "vendor_side_quotation_agreement_generated", "vendor_side_quotation_agreement_pending"].includes(app.status)) && (canDownloadCustomerDocuments || canDownloadCustomerQuotation)) && <CustomerDocumentPanel app={app} canDownload={canDownloadCustomerDocuments} canDownloadQuotation={canDownloadCustomerQuotation} documentTypes={hasCustomerSideBankForwardAccess || (["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(app.status) && canDownload) ? ["agreement", "quotation", "invoice"] : canDownload || canDownloadQuotation ? ["quotation"] : []} />}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
