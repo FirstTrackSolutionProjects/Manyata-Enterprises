@@ -1246,11 +1246,14 @@ function ApplicationsTab({ initialLocation = "" }) {
     customer_side_bank_forward_pending: ["customer_side_bank_forward_pending", "vendor_side_pending_for_bank_forward"],
     consumer_login_submitted_to_govt_portal: ["consumer_login_submitted_to_govt_portal", "submitted_to_govt"],
   };
-  const applicationStatusOptionsWithCounts = visibleApplicationFilterStatusOptions.map((status) => ({
-    ...status,
-    count: (applicationStatusCountAliases[status.value] || [status.value])
-      .reduce((total, value) => total + Number(applicationStatusCounts[value] || 0), 0),
-  }));
+  const applicationStatusOptionsWithCounts = [
+    ...visibleApplicationFilterStatusOptions.map((status) => ({
+      ...status,
+      count: (applicationStatusCountAliases[status.value] || [status.value])
+        .reduce((total, value) => total + Number(applicationStatusCounts[value] || 0), 0),
+    })),
+    { value: "status_not_set", label: "Status Not Set", count: Number(applicationStatusCounts.status_not_set || 0) },
+  ];
   const assignedApplicationStatuses = user?.role === "employee"
     ? isHrEmployee(user)
       ? APPLICATION_STATUSES.map((status) => status.value)
