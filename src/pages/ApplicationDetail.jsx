@@ -323,7 +323,7 @@ export default function ApplicationDetail() {
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
 
-      {["customer_side_bank_forward", "vendor_side_bank_forward"].includes(app.status) && hasCustomerSideBankForwardAccess && (
+      {app.status === "customer_side_bank_forward" && hasCustomerSideBankForwardAccess && (
         <CustomerDocumentPanel
           app={app}
           canDownload={canDownloadCustomerDocuments}
