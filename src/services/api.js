@@ -455,6 +455,7 @@ export const attachAttendancePhoto = (id, action, file, reason) => {
 };
 export const deleteAttendancePhoto = (id, action) => apiFetch(`/attendance/register/${encodeURIComponent(id)}/photo/${encodeURIComponent(action)}`, { method: "DELETE" });
 export const updateAttendanceBreak = (id, payload) => apiFetch(`/attendance/breaks/${id}`, { method: "PATCH", body: JSON.stringify(payload) });
+export const deleteAttendanceBreak = (id) => apiFetch(`/attendance/breaks/${id}`, { method: "DELETE" });
 export const addAttendanceRegisterBreak = (id, payload) => apiFetch(`/attendance/register/${encodeURIComponent(id)}/breaks`, { method: "POST", body: JSON.stringify(payload) });
 export const getAttendanceSettings = () => apiFetch("/attendance/settings");
 export const saveAttendanceSettings = (payload) => apiFetch("/attendance/settings", { method: "PUT", body: JSON.stringify(payload) });
