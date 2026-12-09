@@ -223,16 +223,6 @@ export default function Apply() {
     e?.preventDefault?.();
     if (submitting) return;
     const isWestBengalApplication = String(form.state || "").trim().toLowerCase() === "west bengal" || location === "kolkata";
-    if (isWestBengalApplication && !form.socialCategory) {
-      setSubmitError("Please select General, SC, or ST for West Bengal applications.");
-      setStep(7);
-      return;
-    }
-    if (isWestBengalApplication && ["sc", "st"].includes(form.socialCategory) && !selectedFiles.casteCertificate) {
-      setSubmitError("Please upload the SC/ST caste certificate.");
-      setStep(7);
-      return;
-    }
     setSubmitting(true);
     setSubmitError("");
 
@@ -828,8 +818,8 @@ function DocumentsStep({ form, location, onChange }) {
       </p>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {isWestBengalApplication && <>
-          <label className="block text-xs font-semibold text-navy/70">Category <span className="text-red-500">*</span>
-            <select name="socialCategory" value={form.socialCategory} onChange={handleCategoryChange} required className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3.5 py-2.5 text-sm text-navy">
+          <label className="block text-xs font-semibold text-navy/70">Category (optional)
+            <select name="socialCategory" value={form.socialCategory} onChange={handleCategoryChange} className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3.5 py-2.5 text-sm text-navy">
               <option value="">Select category</option>
               <option value="general">General</option>
               <option value="sc">SC</option>
@@ -837,8 +827,8 @@ function DocumentsStep({ form, location, onChange }) {
             </select>
           </label>
           {["sc", "st"].includes(form.socialCategory) && <div>
-            <FileUpload label="SC/ST Caste Certificate" name="casteCertificate" required accept="image/jpeg,image/png,image/webp,application/pdf" />
-            <p className="mt-1 text-[11px] text-muted">Required for SC/ST applicants. Accepted: JPG, PNG, WEBP, PDF.</p>
+            <FileUpload label="SC/ST Caste Certificate (optional)" name="casteCertificate" accept="image/jpeg,image/png,image/webp,application/pdf" />
+            <p className="mt-1 text-[11px] text-muted">Optional. Accepted: JPG, PNG, WEBP, PDF.</p>
           </div>}
         </>}
         <FileUpload label="Aadhaar Card (Front)" name="aadhaarFront" />

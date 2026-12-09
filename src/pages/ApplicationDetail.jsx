@@ -657,14 +657,6 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
   const save = async (e) => {
     e.preventDefault();
     const isWestBengalApplication = form.location === "kolkata" || String(form.state || "").trim().toLowerCase() === "west bengal";
-    if (!technicalOnly && isWestBengalApplication && !form.socialCategory) {
-      setError("Select General, SC, or ST for West Bengal applications.");
-      return;
-    }
-    if (!technicalOnly && isWestBengalApplication && ["sc", "st"].includes(form.socialCategory) && !files.casteCertificate && !app.file_caste_certificate) {
-      setError("Upload the SC/ST caste certificate.");
-      return;
-    }
     setSaving(true); setError("");
     try {
       const uploaded = await uploadFilesToS3("applications", files);
@@ -720,7 +712,7 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
               <label className="text-xs font-semibold text-navy/70">Location<select name="location" value={form.location} onChange={change} className={EDIT_INPUT}><option value="odisha">Odisha</option><option value="kolkata">West Bengal</option><option value="assam">Assam</option><option value="uttar_pradesh">Uttar Pradesh</option><option value="maharashtra">Maharashtra</option><option value="both">Both regions</option></select></label>
               <label className="text-xs font-semibold text-navy/70">System Type<select name="systemType" value={form.systemType} onChange={change} className={EDIT_INPUT}><option value="on-grid">On-Grid</option><option value="hybrid">Hybrid</option></select></label>
               <label className="text-xs font-semibold text-navy/70">System Size<select name="systemSize" value={form.systemSize} onChange={change} className={EDIT_INPUT}><option value="1kw">1 kW</option><option value="2kw">2 kW</option><option value="3kw">3 kW</option></select></label>
-              {(form.location === "kolkata" || String(form.state || "").trim().toLowerCase() === "west bengal") && <label className="text-xs font-semibold text-navy/70">Category<select name="socialCategory" value={form.socialCategory} onChange={change} className={EDIT_INPUT}><option value="">Select category</option><option value="general">General</option><option value="sc">SC</option><option value="st">ST</option></select></label>}
+              {(form.location === "kolkata" || String(form.state || "").trim().toLowerCase() === "west bengal") && <label className="text-xs font-semibold text-navy/70">Category (optional)<select name="socialCategory" value={form.socialCategory} onChange={change} className={EDIT_INPUT}><option value="">Select category</option><option value="general">General</option><option value="sc">SC</option><option value="st">ST</option></select></label>}
               {renderInput("incomeSource")}
             </div>
           </EditSection>
@@ -746,7 +738,7 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
               ["electricityBill", "Electricity Bill", app.file_electricity_bill],
               ["chequePassbook", "Cheque / Passbook", app.file_cheque_passbook],
               ["sitePhoto", "Site Photo", app.file_site_photo],
-              ["casteCertificate", "SC/ST Caste Certificate", app.file_caste_certificate],
+              ["casteCertificate", "SC/ST Caste Certificate (optional)", app.file_caste_certificate],
             ].filter(([name]) => !technicalOnly || name === "sitePhoto").map(([name, label, existing]) => (
               <DocReplaceField
                 key={name}
