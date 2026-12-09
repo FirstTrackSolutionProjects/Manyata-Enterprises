@@ -140,9 +140,10 @@ export default function AttendanceDashboard({ isManager }) {
   };
   const loadRegister = async ({ fromDate = from, toDate = to } = {}) => {
     if (!isManager) return;
-    const [response, calendarResponse, settingsResponse, correctionsResponse] = await Promise.all([
-      getAttendanceRegister({ from: fromDate, to: toDate, search: search.trim() }), getAttendanceCalendar({ from: fromDate, to: toDate }), getAttendanceSettings(), getAttendanceCorrections(false, "all"),
+    const sideRefreshes = Promise.allSettled([
+      getAttendanceCalendar({ from: fromDate, to: toDate }), getAttendanceSettings(), getAttendanceCorrections(false, "all"),
     ]);
+    const response = await getAttendanceRegister({ from: fromDate, to: toDate, search: search.trim() });
     let registerData = response.data || { items: [], summary: {}, events: [] };
     const searchText = search.trim().toLocaleLowerCase();
     if (searchText) {
@@ -168,10 +169,14 @@ export default function AttendanceDashboard({ isManager }) {
       };
     }
     setRegister(registerData);
-    setCalendar(calendarResponse.data || { items: [], counts: {} });
-    setSettings(settingsResponse.data || null);
-    setCorrections(correctionsResponse.data?.items || []);
-    if (settingsResponse.data?.settings) setScheduleForm({ ...settingsResponse.data.settings, work_days: (settingsResponse.data.settings.work_days || []).map(Number), shift_start: String(settingsResponse.data.settings.shift_start).slice(0, 5), shift_end: String(settingsResponse.data.settings.shift_end).slice(0, 5) });
+    const [calendarResult, settingsResult, correctionsResult] = await sideRefreshes;
+    if (calendarResult.status === "fulfilled") setCalendar(calendarResult.value.data || { items: [], counts: {} });
+    if (settingsResult.status === "fulfilled") {
+      const settingsData = settingsResult.value.data || null;
+      setSettings(settingsData);
+      if (settingsData?.settings) setScheduleForm({ ...settingsData.settings, work_days: (settingsData.settings.work_days || []).map(Number), shift_start: String(settingsData.settings.shift_start).slice(0, 5), shift_end: String(settingsData.settings.shift_end).slice(0, 5) });
+    }
+    if (correctionsResult.status === "fulfilled") setCorrections(correctionsResult.value.data?.items || []);
   };
   const showAttendanceDate = async (date) => {
     if (!date) return loadRegister();
