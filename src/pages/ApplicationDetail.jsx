@@ -271,6 +271,7 @@ export default function ApplicationDetail() {
     ["file_electricity_bill", "Electricity Bill"],
     ["file_cheque_passbook", "Cheque / Passbook"],
     ["file_site_photo", "Site Photo"],
+    ["file_caste_certificate", "SC/ST Caste Certificate"],
   ].filter(([key]) => documentPresence[key] || app[key]);
   const systemLabel = [app.system_size, app.system_type].filter(Boolean).join(" · ") || "—";
   const hasGps = app.site_latitude != null && app.site_longitude != null;
@@ -362,6 +363,7 @@ export default function ApplicationDetail() {
             title="Address"
             items={[
               ["State", app.state],
+              ["Category", ({ general: "General", sc: "SC", st: "ST" })[app.social_category] || ""],
               ["District", app.district],
               ["Block", app.block],
               ["Gram Panchayat", app.gram_panchayat],
@@ -645,7 +647,7 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
     location: String(app.location || "").includes(",") ? "both" : app.location, systemType: app.system_type, systemSize: app.system_size,
     superVendorName: app.super_vendor_name || "", vendorName: app.vendor_name || "", subVendorName: app.sub_vendor_name || "", salesExecutiveName: app.sales_executive_name || "", incomeSource: app.income_source || "",
     fullName: app.full_name || "", phoneNumber: app.phone_number || "", gender: app.gender || "", dob: app.dob || "", email: app.email || "",
-    state: app.state || "", district: app.district || "", block: app.block || "", gramPanchayat: app.gram_panchayat || "", buildingPlot: app.building_plot || "", villageName: app.village_name || "", city: app.city || "", postOffice: app.post_office || "", pinCode: app.pin_code || "", landmark: app.landmark || "", municipality: app.municipality || "", wardNumber: app.ward_number || "", streetLocality: app.street_locality || "",
+    state: app.state || "", socialCategory: app.social_category || "", district: app.district || "", block: app.block || "", gramPanchayat: app.gram_panchayat || "", buildingPlot: app.building_plot || "", villageName: app.village_name || "", city: app.city || "", postOffice: app.post_office || "", pinCode: app.pin_code || "", landmark: app.landmark || "", municipality: app.municipality || "", wardNumber: app.ward_number || "", streetLocality: app.street_locality || "",
     consumerNumber: app.consumer_number || "", subDivision: app.sub_division || "", tariff: app.tariff || "", bankName: app.bank_name || "", accountNumber: app.account_number || "", ifscCode: app.ifsc_code || "", remarks: app.remarks || "",
   }));
   const [files, setFiles] = useState({});
@@ -653,7 +655,17 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
   const [error, setError] = useState("");
   const change = (e) => setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
   const save = async (e) => {
-    e.preventDefault(); setSaving(true); setError("");
+    e.preventDefault();
+    const isWestBengalApplication = form.location === "kolkata" || String(form.state || "").trim().toLowerCase() === "west bengal";
+    if (!technicalOnly && isWestBengalApplication && !form.socialCategory) {
+      setError("Select General, SC, or ST for West Bengal applications.");
+      return;
+    }
+    if (!technicalOnly && isWestBengalApplication && ["sc", "st"].includes(form.socialCategory) && !files.casteCertificate && !app.file_caste_certificate) {
+      setError("Upload the SC/ST caste certificate.");
+      return;
+    }
+    setSaving(true); setError("");
     try {
       const uploaded = await uploadFilesToS3("applications", files);
       await updateApplication(app.id, { ...form, files: uploaded });
@@ -708,6 +720,7 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
               <label className="text-xs font-semibold text-navy/70">Location<select name="location" value={form.location} onChange={change} className={EDIT_INPUT}><option value="odisha">Odisha</option><option value="kolkata">West Bengal</option><option value="assam">Assam</option><option value="uttar_pradesh">Uttar Pradesh</option><option value="maharashtra">Maharashtra</option><option value="both">Both regions</option></select></label>
               <label className="text-xs font-semibold text-navy/70">System Type<select name="systemType" value={form.systemType} onChange={change} className={EDIT_INPUT}><option value="on-grid">On-Grid</option><option value="hybrid">Hybrid</option></select></label>
               <label className="text-xs font-semibold text-navy/70">System Size<select name="systemSize" value={form.systemSize} onChange={change} className={EDIT_INPUT}><option value="1kw">1 kW</option><option value="2kw">2 kW</option><option value="3kw">3 kW</option></select></label>
+              {(form.location === "kolkata" || String(form.state || "").trim().toLowerCase() === "west bengal") && <label className="text-xs font-semibold text-navy/70">Category<select name="socialCategory" value={form.socialCategory} onChange={change} className={EDIT_INPUT}><option value="">Select category</option><option value="general">General</option><option value="sc">SC</option><option value="st">ST</option></select></label>}
               {renderInput("incomeSource")}
             </div>
           </EditSection>
@@ -733,6 +746,7 @@ function ApplicationEditForm({ app, technicalOnly = false, onClose, onSaved }) {
               ["electricityBill", "Electricity Bill", app.file_electricity_bill],
               ["chequePassbook", "Cheque / Passbook", app.file_cheque_passbook],
               ["sitePhoto", "Site Photo", app.file_site_photo],
+              ["casteCertificate", "SC/ST Caste Certificate", app.file_caste_certificate],
             ].filter(([name]) => !technicalOnly || name === "sitePhoto").map(([name, label, existing]) => (
               <DocReplaceField
                 key={name}
