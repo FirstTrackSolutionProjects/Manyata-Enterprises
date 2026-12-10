@@ -20,7 +20,8 @@ const initialsOf = (name = "") => String(name).trim().split(/\s+/).slice(0, 2).m
 const PARTNER_TYPE_LABELS = { super_vendor: "Super-vendor", vendor: "Vendor", sub_vendor: "Sub-vendor", sub_vendor_commission: "Sub-vendor", dealer: "Dealer" };
 const EMPTY_FILTERS = { status: "", location: "", salesExecutive: "", systemType: "", systemSize: "", fromDate: "", toDate: "", sortBy: "created_at", sortOrder: "desc" };
 const VISIBLE_STATUS_CARDS = 7;
-const DIRECT_PREVIEW = 6;
+const PAGE_SIZE = 5;
+const OFFER_COLS = "md:grid-cols-[minmax(0,1fr)_9.5rem_9.5rem_7.5rem]";
 const ordinal = (n) => { const v = n % 100; return v >= 11 && v <= 13 ? `${n}th` : `${n}${["th", "st", "nd", "rd"][n % 10] || "th"}`; };
 
 /* ---------- small shared building blocks (same palette as before) ---------- */
@@ -131,7 +132,7 @@ export default function PartnerDashboard() {
   const [savingCommissionId, setSavingCommissionId] = useState(null);
   const [commissionNotice, setCommissionNotice] = useState("");
   const [chainSearch, setChainSearch] = useState("");
-  const [showAllDirect, setShowAllDirect] = useState(false);
+  const [directPage, setDirectPage] = useState(1);
   const [showDownline, setShowDownline] = useState(false);
   const [savedChildId, setSavedChildId] = useState(null);
   const [regionCounts, setRegionCounts] = useState(() => Object.fromEntries(PARTNER_LOCATIONS.map(({ key }) => [key, 0])));
@@ -269,7 +270,10 @@ export default function PartnerDashboard() {
   const chainTerm = chainSearch.trim().toLowerCase();
   const matchesChain = (item) => !chainTerm || `${item.company_name || ""} ${item.contact_name || ""}`.toLowerCase().includes(chainTerm);
   const matchedDirect = directPartners.filter(matchesChain);
-  const shownDirect = chainTerm || showAllDirect ? matchedDirect : matchedDirect.slice(0, DIRECT_PREVIEW);
+  const directPages = Math.max(1, Math.ceil(matchedDirect.length / PAGE_SIZE));
+  const currentPage = Math.min(directPage, directPages);
+  const pageStart = (currentPage - 1) * PAGE_SIZE;
+  const shownDirect = matchedDirect.slice(pageStart, pageStart + PAGE_SIZE);
   const matchedDownline = downlinePartners.filter(matchesChain);
   const downlineOpen = showDownline || (Boolean(chainTerm) && matchedDownline.length > 0);
 
@@ -352,31 +356,41 @@ export default function PartnerDashboard() {
                   : <>Type how much you want to pay each partner for every completed installation.</>}
               </div>
               {commissionNotice && <p role="status" className="mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-navy"><CheckCircle2 size={16} className="text-amber" />{commissionNotice}</p>}
-              {directPartners.length > DIRECT_PREVIEW && <div className="relative mb-3">
+              {directPartners.length > PAGE_SIZE && <div className="relative mb-3">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input value={chainSearch} onChange={(event) => setChainSearch(event.target.value)} placeholder="Search a partner by name" aria-label="Search partners" className="w-full rounded-lg border border-navy/15 bg-white py-2.5 pl-9 pr-3 text-sm text-navy transition focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/30" />
+                <input value={chainSearch} onChange={(event) => { setChainSearch(event.target.value); setDirectPage(1); }} placeholder="Search a partner by name" aria-label="Search partners" className="w-full rounded-lg border border-navy/15 bg-white py-2.5 pl-9 pr-3 text-sm text-navy transition focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/30" />
               </div>}
 
               {matchedDirect.length
-                ? <div className="grid gap-3 md:grid-cols-2">{shownDirect.map((item) => <PartnerOfferCard
-                  key={item.id}
-                  item={item}
-                  draft={commissionDrafts[item.id] || {}}
-                  incomingRates={incomingCommission?.commission_rates}
-                  saving={savingCommissionId === item.id}
-                  justSaved={savedChildId === item.id}
-                  onChange={(key, value) => setDraft(item.id, key, value)}
-                  onSave={() => saveChildCommission(item)}
-                />)}</div>
+                ? <div>
+                  <div className={`hidden gap-x-3 px-3 pb-2 text-xs font-semibold text-muted md:grid ${OFFER_COLS}`}>
+                    <span>Partner</span><span>On-Grid · you pay</span><span>Hybrid · you pay</span><span />
+                  </div>
+                  <div className="space-y-2">{shownDirect.map((item) => <PartnerOfferRow
+                    key={item.id}
+                    item={item}
+                    draft={commissionDrafts[item.id] || {}}
+                    incomingRates={incomingCommission?.commission_rates}
+                    saving={savingCommissionId === item.id}
+                    justSaved={savedChildId === item.id}
+                    onChange={(key, value) => setDraft(item.id, key, value)}
+                    onSave={() => saveChildCommission(item)}
+                  />)}</div>
+                </div>
                 : directPartners.length
                   ? <EmptyState compact icon={Search} title="No partner found" text="Check the spelling or clear the search." />
                   : hierarchy.length
                     ? <EmptyState compact icon={Network} title="You have not added any partner directly yet" text="Partners listed below are added by your partners." />
                     : <EmptyState icon={Network} title="No partners linked below you yet" text="Ask the Owner to set your account as the “Referred by” partner in their partner record." />}
 
-              {!chainTerm && matchedDirect.length > DIRECT_PREVIEW && <button type="button" onClick={() => setShowAllDirect((shown) => !shown)} className="mt-3 w-full rounded-xl border border-navy/15 bg-white py-2.5 text-sm font-bold text-navy transition hover:border-amber hover:bg-amber-soft">
-                {showAllDirect ? "Show fewer partners" : `Show all ${matchedDirect.length} partners`}
-              </button>}
+              {directPages > 1 && <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-xs text-muted">Showing {pageStart + 1}–{pageStart + shownDirect.length} of {matchedDirect.length} partners</span>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => setDirectPage(currentPage - 1)} disabled={currentPage === 1} className="inline-flex items-center gap-1 rounded-lg border border-navy/15 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-amber disabled:opacity-40"><ChevronLeft size={14} />Previous</button>
+                  <span className="text-xs font-semibold text-muted">{currentPage} / {directPages}</span>
+                  <button type="button" onClick={() => setDirectPage(currentPage + 1)} disabled={currentPage === directPages} className="inline-flex items-center gap-1 rounded-lg border border-navy/15 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-amber disabled:opacity-40">Next<ChevronRight size={14} /></button>
+                </div>
+              </div>}
 
               {downlinePartners.length > 0 && <div className="mt-5 border-t border-navy/5 pt-4">
                 <button type="button" onClick={() => setShowDownline((shown) => !shown)} aria-expanded={downlineOpen} className="flex w-full items-center justify-between gap-3 text-left">
@@ -638,19 +652,19 @@ const referralMargin = (incoming, offered) => {
 };
 
 function MoneyInput({ label, value, onChange }) {
-  return <div className="relative mt-1.5">
+  return <div className="relative">
     <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">₹</span>
-    <input type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={value} aria-label={label} onChange={onChange} onWheel={(event) => event.currentTarget.blur()} className="w-full rounded-lg border border-navy/15 bg-white py-2.5 pl-7 pr-3 text-base font-bold text-navy transition focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/30" />
+    <input type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={value} aria-label={label} onChange={onChange} onWheel={(event) => event.currentTarget.blur()} className="w-full rounded-lg border border-navy/15 bg-white py-2 pl-7 pr-2 text-sm font-bold text-navy transition focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/30" />
   </div>;
 }
 
 function KeepLine({ margin }) {
-  if (margin === null) return <p className="mt-1.5 text-xs text-muted">Enter an amount to see what you keep</p>;
-  if (margin < 0) return <p className="mt-1.5 text-xs font-semibold text-red-600">You lose {rupees(Math.abs(margin))} on each installation</p>;
-  return <p className="mt-1.5 text-xs text-muted">You keep <strong className="text-sm text-navy">{rupees(margin)}</strong></p>;
+  if (margin === null) return <p className="mt-1 text-xs text-muted">Enter an amount</p>;
+  if (margin < 0) return <p className="mt-1 text-xs font-semibold text-red-600">You lose {rupees(Math.abs(margin))}</p>;
+  return <p className="mt-1 text-xs text-muted">You keep <strong className="text-navy">{rupees(margin)}</strong></p>;
 }
 
-function PartnerOfferCard({ item, draft, incomingRates, saving, justSaved, onChange, onSave }) {
+function PartnerOfferRow({ item, draft, incomingRates, saving, justSaved, onChange, onSave }) {
   const rates = item.referral_commission_rates || {};
   const name = item.company_name || item.contact_name || "Partner";
   const roles = [...new Set([...(Array.isArray(item.partner_roles) ? item.partner_roles : []), item.partner_type].filter(Boolean))];
@@ -665,36 +679,27 @@ function PartnerOfferCard({ item, draft, incomingRates, saving, justSaved, onCha
   }));
   const loses = fields.some((field) => field.margin !== null && field.margin < 0);
 
-  return <article className={`flex flex-col rounded-xl border p-4 transition ${loses ? "border-red-200 bg-red-50/40" : "border-navy/10 bg-white hover:border-amber/60"}`}>
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <Avatar size="h-11 w-11" src={item.photo_url ? fileUrl(item.photo_url) : item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
+  return <article className={`grid grid-cols-2 items-start gap-x-3 gap-y-3 rounded-xl border p-3 transition ${OFFER_COLS} ${loses ? "border-red-200 bg-red-50/40" : "border-navy/10 bg-white hover:border-amber/60"}`}>
+    <div className="col-span-2 flex min-w-0 items-center gap-3 md:col-span-1 md:self-center">
+      <Avatar size="h-10 w-10" src={item.photo_url ? fileUrl(item.photo_url) : item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
+      <div className="min-w-0">
         <p className="break-words text-sm font-bold leading-snug text-navy">{name}</p>
-      </div>
-      <div className="flex shrink-0 flex-wrap justify-end gap-1">
-        {roles.map((role) => <span key={role} className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-navy">{PARTNER_TYPE_LABELS[role] || titleCase(role)}</span>)}
+        <p className="text-xs text-muted">{roles.map((role) => PARTNER_TYPE_LABELS[role] || titleCase(role)).join(", ")}</p>
       </div>
     </div>
-
-    <p className="mt-4 text-xs font-semibold text-muted">You pay this partner for each completed installation</p>
-    <div className="mt-1 grid grid-cols-2 gap-3">
-      {fields.map((field) => <div key={field.key}>
-        <p className="text-sm font-bold text-navy">{field.label}</p>
-        <MoneyInput label={`${field.label} amount for ${name}`} value={field.value} onChange={(event) => onChange(field.key, event.target.value)} />
-        {field.canCompute && <KeepLine margin={field.margin} />}
-      </div>)}
-    </div>
-
-    <div className="mt-4 flex min-h-[2.25rem] items-center justify-between gap-3 border-t border-navy/5 pt-3">
-      {dirty ? <>
-        <span className="text-xs font-semibold text-navy">You have unsaved changes</span>
-        <button type="button" onClick={onSave} disabled={saving || invalid} className="inline-flex items-center justify-center gap-1.5 rounded-full bg-amber px-4 py-2 text-xs font-bold text-navy shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:opacity-50">
+    {fields.map((field) => <div key={field.key}>
+      <span className="mb-1 block text-xs font-semibold text-muted md:hidden">{field.label} · you pay</span>
+      <MoneyInput label={`${field.label} amount for ${name}`} value={field.value} onChange={(event) => onChange(field.key, event.target.value)} />
+      {field.canCompute && <KeepLine margin={field.margin} />}
+    </div>)}
+    <div className="col-span-2 flex md:col-span-1 md:self-center md:justify-self-end">
+      {dirty
+        ? <button type="button" onClick={onSave} disabled={saving || invalid} className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-amber px-3.5 py-2 text-xs font-bold text-navy shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:opacity-50 md:w-auto">
           {saving ? <><Loader2 size={14} className="animate-spin" />Saving…</> : "Save changes"}
         </button>
-      </>
         : justSaved ? <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-navy"><CheckCircle2 size={14} className="text-amber" />Saved</span>
-          : neverSet ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">Not set yet. Enter the amounts above.</span>
-            : <span className="text-xs text-muted">This is the current offer. Nothing to save.</span>}
+          : neverSet ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">Not set yet</span>
+            : <span className="text-xs text-muted">No changes</span>}
     </div>
   </article>;
 }
