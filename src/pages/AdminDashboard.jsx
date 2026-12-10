@@ -2859,7 +2859,7 @@ function BranchesTab() {
   const { user } = useAuth();
   const isOwner = user?.role === "owner";
   const canDeleteRecords = isOwner || isTejashHrEmployee(user);
-  const canManageBranches = isOwner || isHrEmployee(user);
+  const canManageBranches = isOwner || isTejashHrEmployee(user);
   const [branches, setBranches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -2956,6 +2956,19 @@ function BranchesTab() {
                   {b.state}
                 </p>
                 {b.phone && <p>📞 {b.phone}</p>}
+                {canManageBranches && (b.office_owner_name || b.office_owner_address || b.bank_name || b.monthly_rent != null || b.rent_valid_from || b.rent_agreement_key) && <div className="mt-3 space-y-1 rounded-lg bg-amber-soft/50 p-3 text-navy">
+                  {b.office_owner_name && <p>Office owner: {b.office_owner_name}</p>}
+                  {b.office_owner_address && <p>Owner address: {b.office_owner_address}</p>}
+                  {b.bank_name && <p>Bank: {b.bank_name}</p>}
+                  {b.account_number && <p>Account: {b.account_number}</p>}
+                  {b.ifsc_code && <p>IFSC: {b.ifsc_code}</p>}
+                  {b.rent_duration && <p>Agreement duration: {b.rent_duration}</p>}
+                  {b.rent_valid_from && <p>Agreement validity: {String(b.rent_valid_from).slice(0, 10)} to {String(b.rent_valid_until || "").slice(0, 10)}</p>}
+                  {b.security_deposit != null && <p>Security deposit: ₹{Number(b.security_deposit).toLocaleString("en-IN")}</p>}
+                  {b.monthly_rent != null && <p>Monthly rent: ₹{Number(b.monthly_rent).toLocaleString("en-IN")}</p>}
+                  {b.authorized_person && <p>Authorized person: {b.authorized_person}{b.authorized_person_phone ? ` · ${b.authorized_person_phone}` : ""}</p>}
+                  {b.rent_agreement_url && <a href={b.rent_agreement_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-amber">View rent agreement</a>}
+                </div>}
               </div>
               <div className="mt-3 flex gap-3 border-t border-navy/10 pt-3 text-xs">
                 <div>
@@ -3010,7 +3023,21 @@ function BranchModal({ branch, onClose, onSaved }) {
     address: branch?.address || "",
     phone: branch?.phone || "",
     email: branch?.email || "",
+    office_owner_address: branch?.office_owner_address || "",
+    office_owner_name: branch?.office_owner_name || "",
+    bank_name: branch?.bank_name || "",
+    account_number: branch?.account_number || "",
+    ifsc_code: branch?.ifsc_code || "",
+    rent_duration: branch?.rent_duration || "",
+    rent_valid_from: String(branch?.rent_valid_from || "").slice(0, 10),
+    rent_valid_until: String(branch?.rent_valid_until || "").slice(0, 10),
+    security_deposit: branch?.security_deposit ?? "",
+    monthly_rent: branch?.monthly_rent ?? "",
+    authorized_person: branch?.authorized_person || "",
+    authorized_person_phone: branch?.authorized_person_phone || "",
+    rent_agreement_key: branch?.rent_agreement_key || null,
   });
+  const [rentAgreementFile, setRentAgreementFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -3019,10 +3046,14 @@ function BranchModal({ branch, onClose, onSaved }) {
     setLoading(true);
     setError("");
     try {
+      const uploaded = rentAgreementFile
+        ? await uploadFilesToS3("branch-documents", { rentAgreement: rentAgreementFile })
+        : {};
+      const payload = { ...form, ...("rentAgreement" in uploaded ? { rent_agreement_key: uploaded.rentAgreement } : {}) };
       if (isEdit) {
-        await updateBranch(branch.id, form);
+        await updateBranch(branch.id, payload);
       } else {
-        await createBranch(form);
+        await createBranch(payload);
       }
       onSaved();
       onClose();
@@ -3038,7 +3069,7 @@ function BranchModal({ branch, onClose, onSaved }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-lg rounded-2xl bg-white p-6"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-6"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold text-navy">
@@ -3077,6 +3108,28 @@ function BranchModal({ branch, onClose, onSaved }) {
               required
             />
           </div>
+          <h4 className="border-t border-navy/10 pt-4 text-sm font-bold text-navy">Office owner & bank details</h4>
+          <Input label="Office owner name" value={form.office_owner_name} onChange={(v) => setForm({ ...form, office_owner_name: v })} />
+          <Input label="Office owner address" value={form.office_owner_address} onChange={(v) => setForm({ ...form, office_owner_address: v })} />
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Bank name" value={form.bank_name} onChange={(v) => setForm({ ...form, bank_name: v })} />
+            <Input label="Account number" value={form.account_number} onChange={(v) => setForm({ ...form, account_number: v })} />
+            <Input label="IFSC" value={form.ifsc_code} onChange={(v) => setForm({ ...form, ifsc_code: v.toUpperCase() })} maxLength={20} />
+          </div>
+          <h4 className="border-t border-navy/10 pt-4 text-sm font-bold text-navy">Rent agreement</h4>
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Agreement duration" placeholder="e.g. 11 months" value={form.rent_duration} onChange={(v) => setForm({ ...form, rent_duration: v })} />
+            <Input label="Security deposit (₹)" type="number" value={form.security_deposit} onChange={(v) => setForm({ ...form, security_deposit: v })} />
+            <Input label="Valid from" type="date" value={form.rent_valid_from} onChange={(v) => setForm({ ...form, rent_valid_from: v })} />
+            <Input label="Valid until" type="date" value={form.rent_valid_until} onChange={(v) => setForm({ ...form, rent_valid_until: v })} />
+            <Input label="Monthly rent (₹)" type="number" value={form.monthly_rent} onChange={(v) => setForm({ ...form, monthly_rent: v })} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Input label="Authorized person" value={form.authorized_person} onChange={(v) => setForm({ ...form, authorized_person: v })} />
+            <Input label="Authorized person mobile" value={form.authorized_person_phone} onChange={(v) => setForm({ ...form, authorized_person_phone: v })} />
+          </div>
+          {branch?.rent_agreement_url && <a href={branch.rent_agreement_url} target="_blank" rel="noreferrer" className="inline-flex text-xs font-semibold text-amber">Open current rent agreement</a>}
+          <label className="block text-xs font-semibold text-navy/70">Upload rent agreement (PDF, DOC, DOCX or image)<input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" onChange={(event) => setRentAgreementFile(event.target.files?.[0] || null)} className="mt-1 block w-full rounded-lg border border-navy/15 px-3 py-2 text-sm" /></label>
           <Input
             label="Address"
             value={form.address}

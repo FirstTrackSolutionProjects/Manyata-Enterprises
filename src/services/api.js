@@ -589,7 +589,7 @@ export const putObjectToS3 = async (putURL, file, filetype) => {
  * High-level helper: given a map of { inputName: File }, upload each to S3
  * and return a map of { inputName: fileKey } ready to embed in JSON payload.
  *
- * @param {"applications"|"careers"|"join-us"|"partners"|"commission-payouts"} folder
+ * @param {"applications"|"careers"|"join-us"|"partners"|"commission-payouts"|"branch-documents"} folder
  * @param {Record<string, File|null|undefined>} fileMap
  * @returns {Promise<Record<string, string>>}  { inputName: fileKey }
  */
