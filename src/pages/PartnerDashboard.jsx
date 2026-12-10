@@ -76,9 +76,11 @@ function Pill({ children, tone = "amber" }) {
 }
 
 function Avatar({ src, name, size = "h-10 w-10" }) {
-  return src
-    ? <img src={src} alt={`${name || "Partner"} profile`} className={`${size} shrink-0 rounded-full border border-navy/10 object-cover`} />
-    : <span className={`${size} grid shrink-0 place-items-center rounded-full bg-amber-soft text-xs font-extrabold text-navy`}>{initialsOf(name)}</span>;
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [src]);
+  return src && !imageFailed
+    ? <img src={src} alt={`${name || "Partner"} profile`} onError={() => setImageFailed(true)} className={`${size} shrink-0 rounded-full border border-navy/10 object-cover`} />
+    : <span className={`${size} grid shrink-0 place-items-center rounded-full bg-amber-soft text-xs font-extrabold text-navy`} aria-label={`${name || "Partner"} initials`}>{initialsOf(name)}</span>;
 }
 
 function SkeletonRows({ cols, rows = 5 }) {
@@ -324,7 +326,7 @@ export default function PartnerDashboard() {
                 {level > 0 && <span aria-hidden="true" className="absolute -left-3 top-0 h-full w-px bg-navy/10" />}
                 <div className="flex items-center justify-between gap-3 text-sm">
                   <div className="flex min-w-0 items-center gap-3">
-                    <Avatar src={item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
+                    <Avatar src={item.photo_url ? fileUrl(item.photo_url) : item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
                     <div className="min-w-0"><p className="truncate font-semibold text-navy">{name}</p><p className="text-xs text-muted">{direct ? "Direct referral" : `Level ${item.depth || 1} in your chain`}</p></div>
                   </div>
                   <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">{PARTNER_TYPE_LABELS[item.partner_type] || item.partner_type}</span>
