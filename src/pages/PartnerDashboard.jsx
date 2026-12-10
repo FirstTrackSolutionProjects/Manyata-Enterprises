@@ -20,6 +20,8 @@ const initialsOf = (name = "") => String(name).trim().split(/\s+/).slice(0, 2).m
 const PARTNER_TYPE_LABELS = { super_vendor: "Super-vendor", vendor: "Vendor", sub_vendor: "Sub-vendor", sub_vendor_commission: "Sub-vendor", dealer: "Dealer" };
 const EMPTY_FILTERS = { status: "", location: "", salesExecutive: "", systemType: "", systemSize: "", fromDate: "", toDate: "", sortBy: "created_at", sortOrder: "desc" };
 const VISIBLE_STATUS_CARDS = 7;
+const CHAIN_ROW_COLS = "grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_7.5rem_7.5rem_9rem_6.5rem]";
+const INPUT_CELL = "mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm text-navy transition focus:border-amber focus:outline-none focus:ring-2 focus:ring-amber/30 lg:mt-0";
 
 /* ---------- small shared building blocks (same palette as before) ---------- */
 
@@ -39,6 +41,22 @@ function InfoItem({ icon, label, value, mono = false }) {
       <p title={String(text)} className={`truncate text-sm font-bold text-navy ${mono ? "font-mono" : ""}`}>{text}</p>
     </div>
   </div>;
+}
+
+function KpiTile({ icon, label, value, hint, onClick, accent = false }) {
+  const body = <div className="flex items-center gap-3">
+    <IconChip icon={icon} size={16} small />
+    <div className="min-w-0 flex-1">
+      <p className="truncate text-xs font-semibold text-muted">{label}</p>
+      <p className="truncate text-xl font-extrabold leading-tight text-navy">{value}</p>
+      {hint && <p className="truncate text-xs text-muted">{hint}</p>}
+    </div>
+    {onClick && <ArrowUpRight size={16} className="shrink-0 text-muted transition group-hover:text-navy" />}
+  </div>;
+  const cls = `${cardBase} p-4 text-left ${accent ? "border-amber/40 bg-amber-50" : ""}`;
+  return onClick
+    ? <button type="button" onClick={onClick} className={`${cls} group hover:-translate-y-0.5 hover:border-amber hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber`}>{body}</button>
+    : <div className={cls}>{body}</div>;
 }
 
 function Panel({ icon: Icon, title, description, action, children, className = "", bodyClass = "p-4 sm:p-5" }) {
@@ -94,13 +112,6 @@ function RateBox({ label, amount }) {
   </div>;
 }
 
-function RateChip({ label, amount }) {
-  return <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs">
-    <span className="text-muted">{label}</span>
-    <strong className="text-navy">{amount === undefined || amount === null ? "Not set" : rupees(amount)}</strong>
-  </span>;
-}
-
 /* ------------------------------- main page -------------------------------- */
 
 export default function PartnerDashboard() {
@@ -121,6 +132,7 @@ export default function PartnerDashboard() {
   const [commissionNotice, setCommissionNotice] = useState("");
   const [chainSearch, setChainSearch] = useState("");
   const [chainView, setChainView] = useState("all");
+  const [savedChildId, setSavedChildId] = useState(null);
   const [regionCounts, setRegionCounts] = useState(() => Object.fromEntries(PARTNER_LOCATIONS.map(({ key }) => [key, 0])));
   const [applications, setApplications] = useState([]);
   const [total, setTotal] = useState(0);
@@ -205,12 +217,19 @@ export default function PartnerDashboard() {
         ? { ...item, referral_commission_model: response.data.commission.commission_model, referral_commission_rates: response.data.commission.commission_rates }
         : item));
       setCommissionNotice("Referral commission saved.");
+      setSavedChildId(child.id);
     } catch (err) {
       setCommissionNotice(err.message || "Could not save referral commission.");
     } finally {
       setSavingCommissionId(null);
     }
   };
+
+  useEffect(() => {
+    if (!commissionNotice) return undefined;
+    const timer = setTimeout(() => setCommissionNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [commissionNotice]);
 
   useEffect(() => {
     if (!canViewApplications) return;
@@ -254,6 +273,17 @@ export default function PartnerDashboard() {
     });
   }, [hierarchy, chainSearch, chainView]);
 
+  const regionRows = PARTNER_LOCATIONS.map(({ key, label }) => ({ key, label, count: Number(regionCounts[key] || 0) }));
+  const activeRegions = regionRows.filter((row) => row.count > 0).sort((a, b) => b.count - a.count);
+  const emptyRegions = regionRows.filter((row) => row.count === 0);
+  const maxRegion = Math.max(1, ...activeRegions.map((row) => row.count));
+  const kpis = [
+    canViewApplications && { icon: FileText, label: "Your applications", value: total, hint: "Open the full list", onClick: () => setSection("applications") },
+    { icon: Network, label: "Partners in your chain", value: hierarchy.length, hint: `${directCount} direct referrals` },
+    incomingCommission && { icon: Wallet, label: "Your On-Grid commission", value: incomingCommission.commission_rates?.on_grid == null ? "Not set" : rupees(incomingCommission.commission_rates.on_grid), hint: "Per completed installation", accent: true },
+    incomingCommission && { icon: Wallet, label: "Your Hybrid commission", value: incomingCommission.commission_rates?.hybrid == null ? "Not set" : rupees(incomingCommission.commission_rates.hybrid), hint: "Per completed installation", accent: true },
+  ].filter(Boolean);
+
   const filterChips = [
     applicationFilters.status && ["status", `Status: ${applicationStatusLabel(applicationFilters.status)}`],
     applicationFilters.location && ["location", `Location: ${titleCase(applicationFilters.location === "kolkata" ? "west_bengal" : applicationFilters.location)}`],
@@ -286,7 +316,7 @@ export default function PartnerDashboard() {
         : section === "dashboard" ? <div className="space-y-5">
           <DashboardWelcome name={user?.partnerCompanyName || user?.name || partnerType} description="Your partner account details and the sections the owner has allowed you to access." />
 
-          {/* Account overview: one compact card instead of six tall ones */}
+          {/* Identity and locations */}
           <section className={`${cardBase} p-4 sm:p-5`}>
             <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
               <InfoItem icon={UserRound} label="Partner name" value={user?.partnerCompanyName || user?.name} />
@@ -294,26 +324,26 @@ export default function PartnerDashboard() {
               <InfoItem icon={KeyRound} label="Partner login ID" value={user?.userId || user?.user_id} mono />
               <InfoItem icon={Mail} label="Contact email" value={user?.email} />
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-navy/5 pt-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><MapPin size={14} />Assigned locations</span>
-                {assignedLocationLabels.length
-                  ? assignedLocationLabels.map((location) => <span key={location} className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-navy">{location}</span>)
-                  : <span className="text-sm text-muted">None assigned. Contact the owner.</span>}
-              </div>
-              {canViewApplications && <button type="button" onClick={() => setSection("applications")} className="group inline-flex items-center gap-2 rounded-full border border-navy/10 bg-amber-soft px-4 py-2 text-sm font-bold text-navy transition hover:border-amber hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-amber">
-                <FileText size={15} />{total} applications<ArrowUpRight size={14} className="text-muted transition group-hover:text-navy" />
-              </button>}
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-navy/5 pt-4">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted"><MapPin size={14} />Assigned locations</span>
+              {assignedLocationLabels.length
+                ? assignedLocationLabels.map((location) => <span key={location} className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold text-navy">{location}</span>)
+                : <span className="text-sm text-muted">None assigned. Contact the owner.</span>}
             </div>
           </section>
 
+          {/* At a glance */}
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {kpis.map((kpi) => <KpiTile key={kpi.label} {...kpi} />)}
+          </div>
+
           <div className="grid items-start gap-5 xl:grid-cols-3">
-            {/* Referral chain: scrolls inside its own box, so the page stays short */}
+            {/* Referral chain: one row per partner, scrolls inside its own box */}
             <Panel
               className="xl:col-span-2"
               icon={Network}
               title="Referral chain"
-              description="See offers across your downstream chain. You can set or edit the offer for your direct referrals; upstream partner details stay private."
+              description="Set offers for your direct referrals. Partners further down are view-only."
               action={<Pill tone="slate">{hierarchy.length} partners · {directCount} direct</Pill>}
             >
               {commissionNotice && <p role="status" className="mb-3 flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-navy"><CheckCircle2 size={16} className="text-amber" />{commissionNotice}</p>}
@@ -326,41 +356,59 @@ export default function PartnerDashboard() {
                   {[["all", "All"], ["direct", "Direct"]].map(([value, label]) => <button key={value} type="button" onClick={() => setChainView(value)} aria-pressed={chainView === value} className={`rounded-md px-3 py-1.5 text-xs font-bold transition ${chainView === value ? "bg-amber text-navy" : "text-muted hover:text-navy"}`}>{label}</button>)}
                 </div>
               </div>}
-              {visibleChain.length ? <div className="pd-scroll max-h-[620px] space-y-2.5 overflow-y-auto pr-1">{visibleChain.map((item) => {
-                const direct = Number(item.depth) === 1;
-                const rates = item.referral_commission_rates || {};
-                const draft = commissionDrafts[item.id] || {};
-                const level = Math.min(Number(item.depth || 1) - 1, 3);
-                const name = item.company_name || item.contact_name;
-                const itemRoles = [...new Set([...(Array.isArray(item.partner_roles) ? item.partner_roles : []), item.partner_type].filter(Boolean))];
-                return <article key={item.id} className="relative rounded-xl border border-navy/10 bg-white p-3.5" style={{ marginLeft: `${level * 16}px` }}>
-                  {level > 0 && <span aria-hidden="true" className="absolute -left-2.5 top-0 h-full w-px bg-navy/10" />}
-                  <div className="flex items-center justify-between gap-3 text-sm">
-                    <div className="flex min-w-0 items-center gap-3">
+              {visibleChain.length ? <div className="pd-scroll max-h-[max(360px,calc(100vh-240px))] overflow-auto pr-1">
+                <div className={`sticky top-0 z-10 hidden gap-x-3 bg-white px-3 pb-2 text-xs font-semibold text-muted lg:grid ${CHAIN_ROW_COLS}`}>
+                  <span>Partner</span><span>On-Grid offer (₹)</span><span>Hybrid offer (₹)</span><span>You keep</span><span />
+                </div>
+                <div className="space-y-2">{visibleChain.map((item) => {
+                  const direct = Number(item.depth) === 1;
+                  const rates = item.referral_commission_rates || {};
+                  const draft = commissionDrafts[item.id] || {};
+                  const level = Math.min(Number(item.depth || 1) - 1, 3);
+                  const name = item.company_name || item.contact_name;
+                  const itemRoles = [...new Set([...(Array.isArray(item.partner_roles) ? item.partner_roles : []), item.partner_type].filter(Boolean))];
+                  const onGrid = draft.on_grid ?? rates.on_grid ?? "";
+                  const hybrid = draft.hybrid ?? rates.hybrid ?? "";
+                  const dirty = rateChanged(draft.on_grid, rates.on_grid) || rateChanged(draft.hybrid, rates.hybrid);
+                  const margins = {
+                    on_grid: referralMargin(incomingCommission?.commission_rates?.on_grid, onGrid),
+                    hybrid: referralMargin(incomingCommission?.commission_rates?.hybrid, hybrid),
+                  };
+                  const negative = direct && ((margins.on_grid ?? 0) < 0 || (margins.hybrid ?? 0) < 0);
+                  const saving = savingCommissionId === item.id;
+                  const justSaved = savedChildId === item.id && !dirty && !saving;
+                  return <article key={item.id} className={`grid items-center gap-x-3 gap-y-2.5 rounded-xl border p-3 transition ${CHAIN_ROW_COLS} ${negative ? "border-red-200 bg-red-50/50" : "border-navy/10 bg-white hover:border-amber/60"}`}>
+                    <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1" style={{ paddingLeft: `${level * 16}px` }}>
                       <Avatar size="h-9 w-9" src={item.photo_url ? fileUrl(item.photo_url) : item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
-                      <div className="min-w-0"><p className="truncate font-semibold text-navy">{name}</p><p className="text-xs text-muted">{direct ? "Direct referral" : `Level ${item.depth || 1} in your chain`}</p></div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-navy" title={name}>{name}</p>
+                        <p className="truncate text-xs text-muted">{direct ? "Direct" : `Level ${item.depth || 1}`} · {itemRoles.map((role) => PARTNER_TYPE_LABELS[role] || titleCase(role)).join(", ")}</p>
+                      </div>
                     </div>
-                    <div className="flex shrink-0 flex-wrap justify-end gap-1.5" aria-label="Partner roles">
-                      {itemRoles.map((role) => <span key={role} className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">{PARTNER_TYPE_LABELS[role] || titleCase(role)}</span>)}
+                    {direct ? <>
+                      <label className="block text-xs font-semibold text-muted lg:contents"><span className="lg:sr-only">On-Grid offer (₹)</span>
+                        <input type="number" min="0" step="1" value={onGrid} onChange={(event) => setDraft(item.id, "on_grid", event.target.value)} className={INPUT_CELL} /></label>
+                      <label className="block text-xs font-semibold text-muted lg:contents"><span className="lg:sr-only">Hybrid offer (₹)</span>
+                        <input type="number" min="0" step="1" value={hybrid} onChange={(event) => setDraft(item.id, "hybrid", event.target.value)} className={INPUT_CELL} /></label>
+                    </> : <>
+                      <div><span className="block text-xs font-semibold text-muted lg:hidden">On-Grid offer</span><p className="text-sm font-bold text-navy">{rates.on_grid == null ? "Not set" : rupees(rates.on_grid)}</p></div>
+                      <div><span className="block text-xs font-semibold text-muted lg:hidden">Hybrid offer</span><p className="text-sm font-bold text-navy">{rates.hybrid == null ? "Not set" : rupees(rates.hybrid)}</p></div>
+                    </>}
+                    <div className="col-span-2 lg:col-span-1">
+                      {direct ? <>
+                        <span className="mb-1 block text-xs font-semibold text-muted lg:hidden">You keep per installation</span>
+                        <MarginCell margins={margins} />
+                      </> : <span className="text-xs text-muted">—</span>}
                     </div>
-                  </div>
-                  {direct ? <>
-                    <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                      <label className="text-xs font-semibold text-muted">On-Grid offer (₹)
-                        <input type="number" min="0" step="1" value={draft.on_grid ?? rates.on_grid ?? ""} onChange={(event) => setDraft(item.id, "on_grid", event.target.value)} className={inputBase} /></label>
-                      <label className="text-xs font-semibold text-muted">Hybrid offer (₹)
-                        <input type="number" min="0" step="1" value={draft.hybrid ?? rates.hybrid ?? ""} onChange={(event) => setDraft(item.id, "hybrid", event.target.value)} className={inputBase} /></label>
-                      <button type="button" onClick={() => saveChildCommission(item)} disabled={savingCommissionId === item.id} className="inline-flex items-center justify-center gap-2 rounded-full bg-amber px-5 py-2.5 text-xs font-bold text-navy shadow-sm transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-navy disabled:opacity-50">
-                        {savingCommissionId === item.id ? <><Loader2 size={14} className="animate-spin" />Saving…</> : "Save offer"}</button>
+                    <div className="col-span-2 lg:col-span-1 lg:justify-self-end">
+                      {direct
+                        ? <button type="button" onClick={() => saveChildCommission(item)} disabled={!dirty || saving} className={`inline-flex w-full items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-navy transition focus:outline-none focus-visible:ring-2 focus-visible:ring-navy lg:w-auto ${justSaved ? "bg-amber-50" : "bg-amber shadow-sm hover:shadow-md disabled:opacity-40 disabled:shadow-none"}`}>
+                          {saving ? <><Loader2 size={14} className="animate-spin" />Saving…</> : justSaved ? <><CheckCircle2 size={14} />Saved</> : "Save offer"}</button>
+                        : <span className="text-xs text-muted">View only</span>}
                     </div>
-                    <ReferralMargin incomingCommission={incomingCommission} offeredRates={{ on_grid: draft.on_grid ?? rates.on_grid, hybrid: draft.hybrid ?? rates.hybrid }} />
-                  </> : <div className="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
-                    <span className="font-semibold text-muted">Offer from their referrer</span>
-                    <RateChip label="On-Grid" amount={rates.on_grid} />
-                    <RateChip label="Hybrid" amount={rates.hybrid} />
-                  </div>}
-                </article>;
-              })}</div>
+                  </article>;
+                })}</div>
+              </div>
                 : hierarchy.length
                   ? <EmptyState compact icon={Search} title="No partner matches" text="Try a different name or switch back to All." />
                   : <EmptyState icon={Network} title="No partners linked below you yet" text="Ask the Owner to set your account as the “Referred by” partner in their partner record." />}
@@ -368,23 +416,14 @@ export default function PartnerDashboard() {
 
             {/* Side column */}
             <div className="space-y-5">
-              {incomingCommission && <section className="rounded-2xl border border-amber/30 bg-amber-50 p-4 sm:p-5">
-                <div className="flex items-start gap-3"><IconChip icon={Wallet} small />
-                  <div><h2 className="text-base font-bold text-navy">Your commission</h2><p className="mt-0.5 text-xs text-muted">From your direct referrer, per completed installation.</p></div>
-                </div>
-                <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-2">
-                  <RateBox label="On-Grid" amount={incomingCommission.commission_rates?.on_grid} />
-                  <RateBox label="Hybrid" amount={incomingCommission.commission_rates?.hybrid} />
-                </div>
-              </section>}
-
-              <Panel icon={Layers} title="Partners in your chain" description="Counted by region.">
-                <div className="grid grid-cols-2 gap-2.5">
-                  {PARTNER_LOCATIONS.map(({ key, label }) => <div key={key} className="rounded-xl border border-navy/5 bg-slate-50 px-3.5 py-3">
-                    <p className="truncate text-xs font-semibold text-muted" title={label}>{label}</p>
-                    <p className="mt-0.5 text-2xl font-extrabold text-navy">{regionCounts[key]}</p>
-                  </div>)}
-                </div>
+              <Panel icon={Layers} title="Partners by region" description="Partners in your chain, counted by region.">
+                {activeRegions.length
+                  ? <ul className="space-y-3">{activeRegions.map((row) => <li key={row.key}>
+                    <div className="flex items-baseline justify-between text-sm"><span className="font-semibold text-navy">{row.label}</span><strong className="text-navy">{row.count}</strong></div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-amber" style={{ width: `${Math.max(8, (row.count / maxRegion) * 100)}%` }} /></div>
+                  </li>)}</ul>
+                  : <p className="text-sm text-muted">No partners in your chain yet.</p>}
+                {activeRegions.length > 0 && emptyRegions.length > 0 && <p className="mt-4 border-t border-navy/5 pt-3 text-xs text-muted">No partners yet in {emptyRegions.map((row) => row.label).join(", ")}.</p>}
               </Panel>
 
               <Panel icon={Building2} title="Branches in your district" description="Matched using your profile state and district." bodyClass="p-3 sm:p-4">
@@ -602,25 +641,21 @@ function PartnerProfile({ profile, partnerType }) {
 
 /* ---------------------------- referral margin ----------------------------- */
 
-function ReferralMargin({ incomingCommission, offeredRates }) {
-  const getMargin = (system) => {
-    const incoming = incomingCommission?.commission_rates?.[system];
-    const offered = offeredRates?.[system];
-    if (incoming === undefined || incoming === null || offered === undefined || offered === null || offered === "") return null;
-    const margin = Number(incoming) - Number(offered);
-    return Number.isFinite(margin) ? margin : null;
-  };
-  const formatAmount = (amount) => amount < 0
-    ? `−₹${Math.abs(amount).toLocaleString("en-IN")}`
-    : `₹${amount.toLocaleString("en-IN")}`;
-  const rows = [["On-Grid", getMargin("on_grid")], ["Hybrid", getMargin("hybrid")]];
+const normRate = (value) => (value === "" || value === null || value === undefined ? "" : Number(value));
+const rateChanged = (draftValue, savedValue) => draftValue !== undefined && normRate(draftValue) !== normRate(savedValue);
+const referralMargin = (incoming, offered) => {
+  if (incoming === undefined || incoming === null || offered === undefined || offered === null || offered === "") return null;
+  const margin = Number(incoming) - Number(offered);
+  return Number.isFinite(margin) ? margin : null;
+};
 
-  return <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber/20 bg-amber-50/70 px-3 py-2 text-xs" title="Your rate from the referrer minus the amount you offer this partner.">
-    <span className="font-semibold text-navy">Your commission left per installation</span>
-    {rows.map(([label, margin]) => <span key={label} className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1">
+function MarginCell({ margins }) {
+  const formatAmount = (amount) => amount < 0 ? `−₹${Math.abs(amount).toLocaleString("en-IN")}` : `₹${amount.toLocaleString("en-IN")}`;
+  return <div className="space-y-0.5 text-xs" title="Your rate from your referrer minus the amount you offer this partner.">
+    {[["On-Grid", margins.on_grid], ["Hybrid", margins.hybrid]].map(([label, margin]) => <p key={label} className="flex items-baseline justify-between gap-2">
       <span className="text-muted">{label}</span>
-      <strong className={margin === null ? "font-semibold text-muted" : margin < 0 ? "text-red-600" : "text-navy"}>{margin === null ? "Set both rates" : formatAmount(margin)}</strong>
-    </span>)}
+      <strong className={margin === null ? "font-semibold text-muted" : margin < 0 ? "text-red-600" : "text-navy"}>{margin === null ? "Set rate" : formatAmount(margin)}</strong>
+    </p>)}
   </div>;
 }
 
