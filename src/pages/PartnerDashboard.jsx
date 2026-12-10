@@ -322,6 +322,7 @@ export default function PartnerDashboard() {
               const draft = commissionDrafts[item.id] || {};
               const level = Math.min(Number(item.depth || 1) - 1, 3);
               const name = item.company_name || item.contact_name;
+              const partnerRoles = [...new Set([...(Array.isArray(item.partner_roles) ? item.partner_roles : []), item.partner_type].filter(Boolean))];
               return <article key={item.id} className="relative rounded-xl border border-navy/10 bg-white p-4" style={{ marginLeft: `${level * 20}px` }}>
                 {level > 0 && <span aria-hidden="true" className="absolute -left-3 top-0 h-full w-px bg-navy/10" />}
                 <div className="flex items-center justify-between gap-3 text-sm">
@@ -329,7 +330,9 @@ export default function PartnerDashboard() {
                     <Avatar src={item.photo_url ? fileUrl(item.photo_url) : item.file_photo ? fileUrl(item.file_photo) : null} name={name} />
                     <div className="min-w-0"><p className="truncate font-semibold text-navy">{name}</p><p className="text-xs text-muted">{direct ? "Direct referral" : `Level ${item.depth || 1} in your chain`}</p></div>
                   </div>
-                  <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">{PARTNER_TYPE_LABELS[item.partner_type] || item.partner_type}</span>
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5" aria-label="Partner roles">
+                    {partnerRoles.map((role) => <span key={role} className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-navy">{PARTNER_TYPE_LABELS[role] || titleCase(role)}</span>)}
+                  </div>
                 </div>
                 {direct ? <>
                   <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
