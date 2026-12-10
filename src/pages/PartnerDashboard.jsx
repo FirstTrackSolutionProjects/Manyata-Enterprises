@@ -405,12 +405,12 @@ export default function PartnerDashboard() {
           {/* Table */}
           <div className={`${cardBase} overflow-hidden`}>
             <div className="max-h-[70vh] overflow-auto">
-              <table className="w-full min-w-[1080px] text-sm">
+              <table className="w-full min-w-[1180px] text-sm">
                 <thead className="sticky top-0 z-10 bg-slate-50"><tr className="border-b border-navy/10 text-left text-xs font-semibold text-muted">
-                  {["App No", "Created", "Customer", "Phone", "Location", "System", "Sales Executive", "Status", "Action"].map((heading) => <th key={heading} className="whitespace-nowrap p-3.5">{heading}</th>)}
+                  {["App No", "Created", "Customer", "Phone", "Location", "System", "Sales Executive", "Vendor", "Status", "Action"].map((heading) => <th key={heading} className="whitespace-nowrap p-3.5">{heading}</th>)}
                 </tr></thead>
                 <tbody>
-                  {loading ? <SkeletonRows cols={9} />
+                  {loading ? <SkeletonRows cols={10} />
                     : applications.length ? applications.map((application) => <tr key={application.id} className="border-b border-navy/5 transition hover:bg-amber-50/50 last:border-0">
                       <td className="p-3.5 font-mono text-xs font-semibold text-navy">{application.application_no}</td>
                       <td className="whitespace-nowrap p-3.5 text-xs text-muted">{formatDateTime(application.created_at)}</td>
@@ -419,10 +419,11 @@ export default function PartnerDashboard() {
                       <td className="p-3.5">{formatApplicationLocation(application.location)}</td>
                       <td className="whitespace-nowrap p-3.5"><span className="font-semibold text-navy">{titleCase(application.system_size)}</span><span className="block text-xs text-muted">{titleCase(application.system_type)}</span></td>
                       <td className="p-3.5">{application.sales_executive_name || "—"}</td>
+                      <td className="p-3.5">{application.vendor_name || "—"}</td>
                       <td className="p-3.5"><Pill>{titleCase(application.status)}</Pill></td>
                       <td className="p-3.5"><button type="button" onClick={() => setSelectedApplication(application)} className="inline-flex items-center gap-1.5 rounded-lg border border-navy/15 px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-amber hover:bg-amber-soft focus:outline-none focus-visible:ring-2 focus-visible:ring-amber"><Eye size={13} /> View</button></td>
                     </tr>)
-                      : <tr><td colSpan="9"><EmptyState icon={FileText} title="No applications found" text="Try changing or resetting your search and filters." /></td></tr>}
+                      : <tr><td colSpan="10"><EmptyState icon={FileText} title="No applications found" text="Try changing or resetting your search and filters." /></td></tr>}
                 </tbody>
               </table>
             </div>
