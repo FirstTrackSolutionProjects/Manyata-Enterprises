@@ -302,7 +302,7 @@ export const downloadApplicationPdf = (id) => {
   window.open(`${API_URL}/applications/${id}/pdf`, "_blank");
 };
 
-export const downloadCustomerDocument = async (id, type, format) => {
+export const downloadCustomerDocument = async (id, type, format, customerName = "Customer") => {
   const response = await fetch(`${API_URL}/applications/${id}/customer-documents/${type}/${format}`, { credentials: "include" });
   if (!response.ok) {
     let message = "Could not download the customer document.";
@@ -313,11 +313,19 @@ export const downloadCustomerDocument = async (id, type, format) => {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = response.headers.get("Content-Disposition")?.match(/filename="?([^";]+)"?/i)?.[1] || `${type}.${format}`;
+  const disposition = response.headers.get("Content-Disposition") || "";
+  const encodedFilename = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const quotedFilename = disposition.match(/filename="([^"]+)"/i)?.[1];
+  const fallbackName = String(customerName || "Customer").normalize("NFKD").replace(/[^a-zA-Z0-9 _-]/g, "").trim().replace(/\s+/g, "-").slice(0, 80) || "Customer";
+  let serverFilename = quotedFilename;
+  if (encodedFilename) {
+    try { serverFilename = decodeURIComponent(encodedFilename); } catch { /* fall back to the plain filename */ }
+  }
+  link.download = serverFilename || `${fallbackName}-${type}.${format}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 /**
