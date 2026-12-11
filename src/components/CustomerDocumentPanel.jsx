@@ -24,14 +24,14 @@ export default function CustomerDocumentPanel({ app, canDownload, canDownloadQuo
   const labels = { agreement: "Agreement", quotation: "Quotation", invoice: "Invoice" };
   const customerName = app.full_name || app.name || "Customer";
 
-  return <section className="mt-6 overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
-    <div className="flex flex-wrap items-start justify-between gap-4 border-b border-navy/10 bg-gradient-to-r from-amber-soft/70 to-white px-5 py-5 sm:px-6">
-      <div className="flex items-start gap-3"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-white text-amber shadow-sm"><FileText size={22} /></span><div><h3 className="text-lg font-extrabold text-navy">Customer Documents</h3><p className="mt-1 text-sm text-muted">Agreement, quotation and invoice are generated from the supplied templates.</p></div></div>
-      <span className="rounded-full border border-navy/10 bg-white px-3 py-1.5 text-xs font-semibold text-navy">For: {customerName}</span>
+  return <section className="mt-6 w-full min-w-0 overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
+    <div className="flex min-w-0 flex-col items-start justify-between gap-3 border-b border-navy/10 bg-gradient-to-r from-amber-soft/70 to-white px-4 py-4 sm:flex-row sm:gap-4 sm:px-6 sm:py-5">
+      <div className="flex min-w-0 items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-amber shadow-sm sm:h-12 sm:w-12"><FileText size={22} /></span><div className="min-w-0"><h3 className="text-lg font-extrabold text-navy">Customer Documents</h3><p className="mt-1 text-sm text-muted">Agreement, quotation and invoice are generated from the supplied templates.</p></div></div>
+      <span className="max-w-full break-words rounded-xl border border-navy/10 bg-white px-3 py-1.5 text-xs font-semibold text-navy sm:rounded-full">For: {customerName}</span>
     </div>
-    {documentTypes.length > 0 && <div className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3 sm:p-6">{documentTypes.map((type) => {
+    {documentTypes.length > 0 && <div className="grid min-w-0 grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">{documentTypes.map((type) => {
       const permitted = type === "quotation" ? canDownloadQuotation || canDownload : canDownload;
-      return <article key={type} className="rounded-xl border border-navy/10 bg-white p-4 transition hover:border-amber/50 hover:shadow-sm">
+      return <article key={type} className="min-w-0 rounded-xl border border-navy/10 bg-white p-3 transition hover:border-amber/50 hover:shadow-sm sm:p-4">
         <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-soft text-amber"><FileText size={16} /></span><h4 className="font-bold text-navy">{labels[type] || type}</h4></div>
         <div className="grid grid-cols-2 gap-2">{[["pdf", "PDF"], ["docx", "Word"]].map(([format, label]) => <button key={format} type="button" disabled={Boolean(downloading) || !permitted} onClick={() => download(type, format)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-navy/10 bg-offwhite px-3 py-2.5 text-xs font-bold text-navy hover:border-amber hover:bg-amber-soft disabled:cursor-not-allowed disabled:opacity-50"><Download size={14} />{downloading === `${type}-${format}` ? "Preparing…" : label}</button>)}</div>
         <p className="mt-3 truncate text-[11px] text-muted" title={`${customerName}-${type}`} >{customerName} · {labels[type] || type}</p>

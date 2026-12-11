@@ -119,14 +119,17 @@ export default function ApplicationDetail() {
   const [app, setApp] = useState(null);
   const [documentPresence, setDocumentPresence] = useState({});
   const [history, setHistory] = useState([]);
-  const bankForwardEvent = history.find((event) => event.event_type === "status" && event.new_status === "customer_side_bank_forward");
+  const normalizeDocumentStatus = (status) => String(status || "").trim().toLowerCase().replace(/[ -]+/g, "_");
+  const bankForwardEvent = history.find((event) => event.event_type === "status"
+    && ["customer_side_bank_forward", "vendor_side_bank_forward"].includes(normalizeDocumentStatus(event.new_status)));
   const hasCompletedGovtLoginBeforeBankForward = Boolean(bankForwardEvent && history.some((event) =>
     event.event_type === "status"
-    && event.new_status === "consumer_login_submitted_to_govt_portal"
+    && ["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(normalizeDocumentStatus(event.new_status))
     && new Date(event.created_at) < new Date(bankForwardEvent.created_at)
   ));
-  const isCustomerDocumentStage = app?.status === "consumer_login_submitted_to_govt_portal"
-    || (app?.status === "customer_side_bank_forward" && hasCompletedGovtLoginBeforeBankForward);
+  const currentDocumentStatus = normalizeDocumentStatus(app?.status);
+  const isCustomerDocumentStage = ["consumer_login_submitted_to_govt_portal", "submitted_to_govt"].includes(currentDocumentStatus)
+    || (["customer_side_bank_forward", "vendor_side_bank_forward"].includes(currentDocumentStatus) && hasCompletedGovtLoginBeforeBankForward);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(false);
