@@ -125,6 +125,8 @@ export default function ApplicationDetail() {
     && event.new_status === "consumer_login_submitted_to_govt_portal"
     && new Date(event.created_at) < new Date(bankForwardEvent.created_at)
   ));
+  const isCustomerDocumentStage = app?.status === "consumer_login_submitted_to_govt_portal"
+    || (app?.status === "customer_side_bank_forward" && hasCompletedGovtLoginBeforeBankForward);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState(false);
@@ -329,7 +331,7 @@ export default function ApplicationDetail() {
 
       {showEditForm && canEdit && <ApplicationEditForm app={app} technicalOnly={isTechnicalEmployee} onClose={() => setShowEditForm(false)} onSaved={async () => { setShowEditForm(false); await load(); }} />}
 
-      {app.status === "customer_side_bank_forward" && hasCompletedGovtLoginBeforeBankForward && hasCustomerSideBankForwardAccess && (
+      {isCustomerDocumentStage && hasCustomerSideBankForwardAccess && (
         <CustomerDocumentPanel
           app={app}
           canDownload={canDownloadCustomerDocuments}
