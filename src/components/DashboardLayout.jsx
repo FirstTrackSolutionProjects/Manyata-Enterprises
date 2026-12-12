@@ -564,8 +564,8 @@ export default function DashboardLayout({
           </section>
         )}
 
-        <main className="flex-1">
-          <div className="dashboard-page-content mx-auto max-w-[1400px] px-5 py-6 lg:px-8 lg:py-8">
+        <main className="min-w-0 flex-1">
+          <div className="dashboard-page-content mx-auto min-w-0 max-w-[1400px] px-5 py-6 lg:px-8 lg:py-8">
             {/* Birthday celebration banner */}
             <BirthdayBanner birthdays={todaysBirthdays} />
             {children}

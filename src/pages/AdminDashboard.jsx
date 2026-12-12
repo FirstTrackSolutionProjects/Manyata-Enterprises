@@ -2933,10 +2933,10 @@ function BranchesTab() {
           {filteredBranches.map((b) => (
             <div
               key={b.id}
-              className="rounded-2xl border border-navy/10 bg-white p-5"
+              className="min-w-0 rounded-2xl border border-navy/10 bg-white p-4 sm:p-5"
             >
               <div className="flex items-start justify-between">
-                <div>
+                <div className="min-w-0 pr-2">
                   <p className="text-base font-bold text-navy">{b.name}</p>
                   <p className="text-xs font-mono text-muted">{b.code}</p>
                 </div>
@@ -2950,13 +2950,13 @@ function BranchesTab() {
                   {b.status}
                 </span>
               </div>
-              <div className="mt-3 space-y-1 text-xs text-muted">
+              <div className="mt-3 min-w-0 space-y-1 break-words text-xs text-muted">
                 <p>
                   {b.district ? `${b.district}, ` : ""}
                   {b.state}
                 </p>
                 {b.phone && <p>📞 {b.phone}</p>}
-                {canManageBranches && (b.office_owner_name || b.office_owner_address || b.bank_name || b.monthly_rent != null || b.rent_valid_from || b.rent_agreement_key) && <div className="mt-3 space-y-1 rounded-lg bg-amber-soft/50 p-3 text-navy">
+                {canManageBranches && (b.office_owner_name || b.office_owner_address || b.bank_name || b.monthly_rent != null || b.rent_valid_from || b.rent_agreement_key) && <div className="mt-3 min-w-0 space-y-1 break-words rounded-lg bg-amber-soft/50 p-3 text-navy">
                   {b.office_owner_name && <p>Office owner: {b.office_owner_name}</p>}
                   {b.office_owner_address && <p>Owner address: {b.office_owner_address}</p>}
                   {b.bank_name && <p>Bank: {b.bank_name}</p>}
