@@ -63,6 +63,12 @@ import {
   setUserStatus,
   createBranch,
   updateBranch,
+  listBranchPayments,
+  addBranchPayment,
+  deleteBranchPayment,
+  listBranchFleet,
+  addBranchFleetItem,
+  deleteBranchFleetItem,
   apiFetch,
   downloadApplicationPdf,
   resetPartnerPassword,
@@ -1833,6 +1839,7 @@ function EmployeesTab() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [operationsBranch, setOperationsBranch] = useState(null);
   const [salaryEmployee, setSalaryEmployee] = useState(null);
   const [trackingEmployee, setTrackingEmployee] = useState(null);
   const [credentials, setCredentials] = useState(null);
@@ -2956,7 +2963,8 @@ function BranchesTab() {
                   {b.state}
                 </p>
                 {b.phone && <p>📞 {b.phone}</p>}
-                {canManageBranches && (b.office_owner_name || b.office_owner_address || b.bank_name || b.monthly_rent != null || b.rent_valid_from || b.rent_agreement_key) && <div className="mt-3 min-w-0 space-y-1 break-words rounded-lg bg-amber-soft/50 p-3 text-navy">
+                {canManageBranches && (b.office_owner_name || b.office_owner_address || b.office_owner_photo_key || b.office_owner_aadhaar_key || b.office_owner_pan_key || b.bank_name || b.monthly_rent != null || b.rent_valid_from || b.rent_agreement_key) && <div className="mt-3 min-w-0 space-y-1 break-words rounded-lg bg-amber-soft/50 p-3 text-navy">
+                  {b.office_owner_photo_url && <img src={b.office_owner_photo_url} alt={`${b.office_owner_name || "Office owner"}`} className="mb-2 h-16 w-16 rounded-full border border-white object-cover" />}
                   {b.office_owner_name && <p>Office owner: {b.office_owner_name}</p>}
                   {b.office_owner_address && <p>Owner address: {b.office_owner_address}</p>}
                   {b.bank_name && <p>Bank: {b.bank_name}</p>}
@@ -2968,6 +2976,7 @@ function BranchesTab() {
                   {b.monthly_rent != null && <p>Monthly rent: ₹{Number(b.monthly_rent).toLocaleString("en-IN")}</p>}
                   {b.authorized_person && <p>Authorized person: {b.authorized_person}{b.authorized_person_phone ? ` · ${b.authorized_person_phone}` : ""}</p>}
                   {b.rent_agreement_url && <a href={b.rent_agreement_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-amber">View rent agreement</a>}
+                  <div className="flex flex-wrap gap-3 pt-1">{b.office_owner_aadhaar_url && <a href={b.office_owner_aadhaar_url} target="_blank" rel="noreferrer" className="font-semibold text-amber">Owner Aadhaar</a>}{b.office_owner_pan_url && <a href={b.office_owner_pan_url} target="_blank" rel="noreferrer" className="font-semibold text-amber">Owner PAN</a>}</div>
                 </div>}
               </div>
               <div className="mt-3 flex gap-3 border-t border-navy/10 pt-3 text-xs">
@@ -2981,6 +2990,10 @@ function BranchesTab() {
                   </p>
                   <p className="text-muted">Applications</p>
                 </div>
+                <div>
+                  <p className="font-semibold text-navy">{b.driver_count || 0}</p>
+                  <p className="text-muted">Drivers</p>
+                </div>
               </div>
               {canManageBranches && <div className="mt-4 flex gap-2">
                 <button
@@ -2993,6 +3006,9 @@ function BranchesTab() {
                   Edit
                 </button>
                 {canDeleteRecords && <OwnerTrashButton type="branches" id={b.id} />}
+              </div>}
+              {canManageBranches && <div className="mt-2 grid grid-cols-3 gap-2">
+                {[["electricity", "Electricity"], ["rent", "Rent"], ["fleet", "Drivers & vehicles"]].map(([initialTab, label]) => <button key={initialTab} onClick={() => setOperationsBranch({ branch: b, initialTab })} className="min-w-0 rounded-lg bg-amber-soft px-2 py-2 text-[10px] font-semibold text-navy hover:bg-amber/30 sm:text-xs">{label}</button>)}
               </div>}
             </div>
           ))}
@@ -3009,6 +3025,7 @@ function BranchesTab() {
           onSaved={load}
         />
       )}
+      {operationsBranch && <BranchOperationsModal branch={operationsBranch.branch} initialTab={operationsBranch.initialTab} onClose={() => setOperationsBranch(null)} onChanged={load} />}
     </div>
   );
 }
@@ -3036,8 +3053,14 @@ function BranchModal({ branch, onClose, onSaved }) {
     authorized_person: branch?.authorized_person || "",
     authorized_person_phone: branch?.authorized_person_phone || "",
     rent_agreement_key: branch?.rent_agreement_key || null,
+    office_owner_photo_key: branch?.office_owner_photo_key || null,
+    office_owner_aadhaar_key: branch?.office_owner_aadhaar_key || null,
+    office_owner_pan_key: branch?.office_owner_pan_key || null,
   });
   const [rentAgreementFile, setRentAgreementFile] = useState(null);
+  const [ownerPhotoFile, setOwnerPhotoFile] = useState(null);
+  const [ownerAadhaarFile, setOwnerAadhaarFile] = useState(null);
+  const [ownerPanFile, setOwnerPanFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -3046,10 +3069,18 @@ function BranchModal({ branch, onClose, onSaved }) {
     setLoading(true);
     setError("");
     try {
-      const uploaded = rentAgreementFile
-        ? await uploadFilesToS3("branch-documents", { rentAgreement: rentAgreementFile })
-        : {};
-      const payload = { ...form, ...("rentAgreement" in uploaded ? { rent_agreement_key: uploaded.rentAgreement } : {}) };
+      const uploaded = await uploadFilesToS3("branch-documents", {
+        ...(rentAgreementFile ? { rentAgreement: rentAgreementFile } : {}),
+        ...(ownerPhotoFile ? { ownerPhoto: ownerPhotoFile } : {}),
+        ...(ownerAadhaarFile ? { ownerAadhaar: ownerAadhaarFile } : {}),
+        ...(ownerPanFile ? { ownerPan: ownerPanFile } : {}),
+      });
+      const payload = { ...form,
+        ...(uploaded.rentAgreement ? { rent_agreement_key: uploaded.rentAgreement } : {}),
+        ...(uploaded.ownerPhoto ? { office_owner_photo_key: uploaded.ownerPhoto } : {}),
+        ...(uploaded.ownerAadhaar ? { office_owner_aadhaar_key: uploaded.ownerAadhaar } : {}),
+        ...(uploaded.ownerPan ? { office_owner_pan_key: uploaded.ownerPan } : {}),
+      };
       if (isEdit) {
         await updateBranch(branch.id, payload);
       } else {
@@ -3111,10 +3142,15 @@ function BranchModal({ branch, onClose, onSaved }) {
           <h4 className="border-t border-navy/10 pt-4 text-sm font-bold text-navy">Office owner & bank details</h4>
           <Input label="Office owner name" value={form.office_owner_name} onChange={(v) => setForm({ ...form, office_owner_name: v })} />
           <Input label="Office owner address" value={form.office_owner_address} onChange={(v) => setForm({ ...form, office_owner_address: v })} />
+          <label className="block text-xs font-semibold text-navy/70">Owner photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setOwnerPhotoFile(event.target.files?.[0] || null)} className="mt-1 block w-full rounded-lg border border-navy/15 px-3 py-2 text-sm" />{branch?.office_owner_photo_url && <a href={branch.office_owner_photo_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-amber">View current photo</a>}</label>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Bank name" value={form.bank_name} onChange={(v) => setForm({ ...form, bank_name: v })} />
             <Input label="Account number" value={form.account_number} onChange={(v) => setForm({ ...form, account_number: v })} />
             <Input label="IFSC" value={form.ifsc_code} onChange={(v) => setForm({ ...form, ifsc_code: v.toUpperCase() })} maxLength={20} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-navy/70">Owner Aadhaar card<input type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(event) => setOwnerAadhaarFile(event.target.files?.[0] || null)} className="mt-1 block w-full rounded-lg border border-navy/15 px-3 py-2 text-sm" />{branch?.office_owner_aadhaar_url && <a href={branch.office_owner_aadhaar_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-amber">View current Aadhaar</a>}</label>
+            <label className="block text-xs font-semibold text-navy/70">Owner PAN card<input type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(event) => setOwnerPanFile(event.target.files?.[0] || null)} className="mt-1 block w-full rounded-lg border border-navy/15 px-3 py-2 text-sm" />{branch?.office_owner_pan_url && <a href={branch.office_owner_pan_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-amber">View current PAN</a>}</label>
           </div>
           <h4 className="border-t border-navy/10 pt-4 text-sm font-bold text-navy">Rent agreement</h4>
           <div className="grid grid-cols-2 gap-3">
@@ -3163,6 +3199,95 @@ function BranchModal({ branch, onClose, onSaved }) {
 }
 
 /* ── Other Submissions ────────────────────────────── */
+
+function BranchOperationsModal({ branch, initialTab = "electricity", onClose, onChanged }) {
+  const [tab, setTab] = useState(initialTab);
+  const [payments, setPayments] = useState([]);
+  const [fleet, setFleet] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [proof, setProof] = useState(null);
+  const [driverPhoto, setDriverPhoto] = useState(null);
+  const [vehiclePhoto, setVehiclePhoto] = useState(null);
+  const [payment, setPayment] = useState({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), amount: "", reference_number: "", note: "" });
+  const [vehicle, setVehicle] = useState({ driver_name: "", driver_phone: "", driver_license: "", vehicle_type: "", vehicle_make_model: "", vehicle_registration: "", note: "" });
+  const inputClass = "mt-1 w-full min-w-0 rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm text-navy";
+  const labelClass = "block min-w-0 text-xs font-semibold text-navy/70";
+
+  const load = async () => {
+    setLoading(true); setError("");
+    try {
+      if (tab === "fleet") { const result = await listBranchFleet(branch.id); setFleet(result.data.items || []); }
+      else { const result = await listBranchPayments(branch.id, tab); setPayments(result.data.items || []); }
+    } catch (err) { setError(err.message || "Could not load branch history."); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { load(); }, [branch.id, tab]);
+
+  const submitPayment = async (event) => {
+    event.preventDefault(); setSaving(true); setError("");
+    try {
+      const uploaded = await uploadFilesToS3("branch-documents", proof ? { paymentProof: proof } : {});
+      await addBranchPayment(branch.id, { ...payment, payment_type: tab, ...(uploaded.paymentProof ? { proof_key: uploaded.paymentProof } : {}) });
+      setPayment({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), amount: "", reference_number: "", note: "" });
+      setProof(null); event.target.reset(); await load(); onChanged();
+    } catch (err) { setError(err.message || "Could not save payment."); }
+    finally { setSaving(false); }
+  };
+  const submitVehicle = async (event) => {
+    event.preventDefault(); setSaving(true); setError("");
+    try {
+      const uploaded = await uploadFilesToS3("branch-documents", { ...(driverPhoto ? { driverPhoto } : {}), ...(vehiclePhoto ? { vehiclePhoto } : {}) });
+      await addBranchFleetItem(branch.id, { ...vehicle, ...(uploaded.driverPhoto ? { driver_photo_key: uploaded.driverPhoto } : {}), ...(uploaded.vehiclePhoto ? { vehicle_photo_key: uploaded.vehiclePhoto } : {}) });
+      setVehicle({ driver_name: "", driver_phone: "", driver_license: "", vehicle_type: "", vehicle_make_model: "", vehicle_registration: "", note: "" });
+      setDriverPhoto(null); setVehiclePhoto(null); event.target.reset(); await load(); onChanged();
+    } catch (err) { setError(err.message || "Could not save driver and vehicle."); }
+    finally { setSaving(false); }
+  };
+  const removePayment = async (id) => {
+    if (!window.confirm("Delete this payment history record?")) return;
+    try { await deleteBranchPayment(branch.id, id); await load(); onChanged(); }
+    catch (err) { setError(err.message || "Could not delete payment record."); }
+  };
+  const removeFleet = async (id) => {
+    if (!window.confirm("Remove this driver and vehicle record?")) return;
+    try { await deleteBranchFleetItem(branch.id, id); await load(); onChanged(); }
+    catch (err) { setError(err.message || "Could not remove fleet record."); }
+  };
+
+  return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy/60 p-3 sm:p-5">
+    <section className="my-auto max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <header className="sticky top-0 z-10 flex items-start justify-between border-b border-navy/10 bg-white p-4 sm:p-6"><div><h3 className="text-lg font-extrabold text-navy">Branch records</h3><p className="mt-1 text-sm text-muted">{branch.name} · {branch.code}</p></div><button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-muted hover:bg-slate-100"><X size={20} /></button></header>
+      <nav className="flex flex-wrap gap-2 border-b border-navy/10 px-4 py-3 sm:px-6">{[["electricity", "Electricity payment"], ["rent", "Rent payment"], ["fleet", "Drivers & vehicles"]].map(([value, label]) => <button key={value} type="button" onClick={() => setTab(value)} className={`rounded-full px-4 py-2 text-xs font-bold ${tab === value ? "bg-amber text-navy" : "bg-slate-100 text-navy hover:bg-slate-200"}`}>{label}</button>)}</nav>
+      {error && <p role="alert" className="mx-4 mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 sm:mx-6">{error}</p>}
+      <div className="grid min-w-0 gap-5 p-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
+        {tab !== "fleet" ? <>
+          <form onSubmit={submitPayment} className="min-w-0 space-y-3 rounded-xl border border-navy/10 bg-slate-50 p-4"><h4 className="font-bold text-navy">Add {tab === "electricity" ? "electricity" : "rent"} payment record</h4>
+            <label className={labelClass}>Payment date<input type="date" required value={payment.payment_date} onChange={(e) => setPayment({ ...payment, payment_date: e.target.value })} className={inputClass} /></label>
+            <label className={labelClass}>Amount (₹)<input type="number" min="0.01" step="0.01" required value={payment.amount} onChange={(e) => setPayment({ ...payment, amount: e.target.value })} className={inputClass} /></label>
+            <label className={labelClass}>Receipt / transaction number<input value={payment.reference_number} onChange={(e) => setPayment({ ...payment, reference_number: e.target.value })} className={inputClass} /></label>
+            <label className={labelClass}>Notes<input value={payment.note} onChange={(e) => setPayment({ ...payment, note: e.target.value })} className={inputClass} /></label>
+            <label className={labelClass}>Payment receipt<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setProof(e.target.files?.[0] || null)} className={inputClass} /></label>
+            <button disabled={saving} className="w-full rounded-lg bg-amber px-4 py-2.5 text-sm font-bold text-navy disabled:opacity-60">{saving ? "Saving…" : "Save payment"}</button>
+          </form>
+          <div className="min-w-0 space-y-3"><h4 className="font-bold text-navy">{tab === "electricity" ? "Electricity" : "Rent"} payment history</h4>{loading ? <p className="text-sm text-muted">Loading history…</p> : payments.length ? payments.map((item) => <article key={item.id} className="min-w-0 rounded-xl border border-navy/10 p-3 text-sm"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold text-navy">₹{Number(item.amount).toLocaleString("en-IN")}</p><p className="text-xs text-muted">{String(item.payment_date).slice(0, 10)}{item.reference_number ? ` · Ref ${item.reference_number}` : ""}</p></div><button type="button" onClick={() => removePayment(item.id)} className="text-xs font-semibold text-red-600">Delete</button></div>{item.note && <p className="mt-2 break-words text-xs text-muted">{item.note}</p>}{item.proof_url && <a href={item.proof_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-amber">Open receipt</a>}</article>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted">No payment records yet.</p>}</div>
+        </> : <>
+          <form onSubmit={submitVehicle} className="min-w-0 space-y-3 rounded-xl border border-navy/10 bg-slate-50 p-4"><h4 className="font-bold text-navy">Add driver and vehicle</h4>
+            <label className={labelClass}>Driver name<input required minLength={2} value={vehicle.driver_name} onChange={(e) => setVehicle({ ...vehicle, driver_name: e.target.value })} className={inputClass} /></label>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2"><label className={labelClass}>Driver phone<input value={vehicle.driver_phone} onChange={(e) => setVehicle({ ...vehicle, driver_phone: e.target.value })} className={inputClass} /></label><label className={labelClass}>Driving licence<input value={vehicle.driver_license} onChange={(e) => setVehicle({ ...vehicle, driver_license: e.target.value })} className={inputClass} /></label></div>
+            <label className={labelClass}>Vehicle type<input placeholder="Car, van, pickup…" value={vehicle.vehicle_type} onChange={(e) => setVehicle({ ...vehicle, vehicle_type: e.target.value })} className={inputClass} /></label>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2"><label className={labelClass}>Make / model<input value={vehicle.vehicle_make_model} onChange={(e) => setVehicle({ ...vehicle, vehicle_make_model: e.target.value })} className={inputClass} /></label><label className={labelClass}>Registration number<input value={vehicle.vehicle_registration} onChange={(e) => setVehicle({ ...vehicle, vehicle_registration: e.target.value })} className={inputClass} /></label></div>
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2"><label className={labelClass}>Driver photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setDriverPhoto(e.target.files?.[0] || null)} className={inputClass} /></label><label className={labelClass}>Vehicle photo<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setVehiclePhoto(e.target.files?.[0] || null)} className={inputClass} /></label></div>
+            <label className={labelClass}>Notes<input value={vehicle.note} onChange={(e) => setVehicle({ ...vehicle, note: e.target.value })} className={inputClass} /></label>
+            <button disabled={saving} className="w-full rounded-lg bg-amber px-4 py-2.5 text-sm font-bold text-navy disabled:opacity-60">{saving ? "Saving…" : "Save driver & vehicle"}</button>
+          </form>
+          <div className="min-w-0 space-y-3"><h4 className="font-bold text-navy">Branch drivers ({fleet.filter((item) => item.status === "active").length})</h4>{loading ? <p className="text-sm text-muted">Loading driver records…</p> : fleet.length ? fleet.map((item) => <article key={item.id} className="min-w-0 rounded-xl border border-navy/10 p-3"><div className="flex min-w-0 items-start gap-3">{item.driver_photo_url ? <img src={item.driver_photo_url} alt={item.driver_name} className="h-14 w-14 shrink-0 rounded-full object-cover" /> : <div className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-amber-soft text-xs font-bold text-navy">Driver</div>}<div className="min-w-0 flex-1"><div className="flex flex-wrap justify-between gap-2"><p className="font-bold text-navy">{item.driver_name}</p><button type="button" onClick={() => removeFleet(item.id)} className="text-xs font-semibold text-red-600">Remove</button></div><p className="break-words text-xs text-muted">{[item.driver_phone, item.driver_license && `Licence ${item.driver_license}`].filter(Boolean).join(" · ") || "No driver contact/licence details"}</p><p className="mt-1 break-words text-xs text-navy">{[item.vehicle_type, item.vehicle_make_model, item.vehicle_registration].filter(Boolean).join(" · ") || "Vehicle details not added"}</p></div></div>{item.vehicle_photo_url && <a href={item.vehicle_photo_url} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center gap-2 text-xs font-semibold text-amber"><img src={item.vehicle_photo_url} alt="Vehicle" className="h-12 w-16 rounded object-cover" />View vehicle photo</a>}{item.note && <p className="mt-2 break-words text-xs text-muted">{item.note}</p>}</article>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted">No drivers or vehicles recorded yet.</p>}</div>
+        </>}
+      </div>
+    </section>
+  </div>;
+}
 
 function InstallationsTab({ location }) {
   const { user } = useAuth();

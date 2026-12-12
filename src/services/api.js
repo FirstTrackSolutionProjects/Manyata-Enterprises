@@ -193,6 +193,13 @@ export const updateBranch = (id, payload) =>
 export const deleteBranch = (id) =>
   apiFetch(`/branches/${id}`, { method: "DELETE" });
 
+export const listBranchPayments = (id, type = "") => apiFetch(`/branches/${id}/payments${type ? `?type=${encodeURIComponent(type)}` : ""}`);
+export const addBranchPayment = (id, payload) => apiFetch(`/branches/${id}/payments`, { method: "POST", body: JSON.stringify(payload) });
+export const deleteBranchPayment = (id, paymentId) => apiFetch(`/branches/${id}/payments/${paymentId}`, { method: "DELETE" });
+export const listBranchFleet = (id) => apiFetch(`/branches/${id}/fleet`);
+export const addBranchFleetItem = (id, payload) => apiFetch(`/branches/${id}/fleet`, { method: "POST", body: JSON.stringify(payload) });
+export const deleteBranchFleetItem = (id, fleetId) => apiFetch(`/branches/${id}/fleet/${fleetId}`, { method: "DELETE" });
+
 /* ── Applications ───────────────────────────────────── */
 
 export const submitApplication = (payload) =>
