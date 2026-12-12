@@ -2875,6 +2875,23 @@ function BranchesTab() {
   const [showFilters, setShowFilters] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [stateFilter, setStateFilter] = useState("");
+  const openRentAgreement = async (branchId) => {
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) {
+      window.alert("Allow pop-ups to view the rent agreement.");
+      return;
+    }
+    preview.opener = null;
+    try {
+      const response = await apiFetch(`/branches/${branchId}`);
+      const freshUrl = response?.data?.rent_agreement_url;
+      if (!freshUrl) throw new Error("Rent agreement is not available for this branch.");
+      preview.location.replace(freshUrl);
+    } catch (error) {
+      preview.close();
+      window.alert(error.message || "Could not open the rent agreement. Please try again.");
+    }
+  };
 
   const load = async () => {
     setLoading(true);
@@ -2975,7 +2992,7 @@ function BranchesTab() {
                   {b.security_deposit != null && <p>Security deposit: ₹{Number(b.security_deposit).toLocaleString("en-IN")}</p>}
                   {b.monthly_rent != null && <p>Monthly rent: ₹{Number(b.monthly_rent).toLocaleString("en-IN")}</p>}
                   {b.authorized_person && <p>Authorized person: {b.authorized_person}{b.authorized_person_phone ? ` · ${b.authorized_person_phone}` : ""}</p>}
-                  {b.rent_agreement_url && <a href={b.rent_agreement_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 font-semibold text-amber">View rent agreement</a>}
+                  {b.rent_agreement_url && <button type="button" onClick={() => openRentAgreement(b.id)} className="mt-1 inline-flex items-center gap-1 font-semibold text-amber">View rent agreement</button>}
                   <div className="flex flex-wrap gap-3 pt-1">{b.office_owner_aadhaar_url && <a href={b.office_owner_aadhaar_url} target="_blank" rel="noreferrer" className="font-semibold text-amber">Owner Aadhaar</a>}{b.office_owner_pan_url && <a href={b.office_owner_pan_url} target="_blank" rel="noreferrer" className="font-semibold text-amber">Owner PAN</a>}</div>
                 </div>}
               </div>
@@ -3164,7 +3181,20 @@ function BranchModal({ branch, onClose, onSaved }) {
             <Input label="Authorized person" value={form.authorized_person} onChange={(v) => setForm({ ...form, authorized_person: v })} />
             <Input label="Authorized person mobile" value={form.authorized_person_phone} onChange={(v) => setForm({ ...form, authorized_person_phone: v })} />
           </div>
-          {branch?.rent_agreement_url && <a href={branch.rent_agreement_url} target="_blank" rel="noreferrer" className="inline-flex text-xs font-semibold text-amber">Open current rent agreement</a>}
+          {branch?.rent_agreement_url && <button type="button" onClick={async () => {
+            const preview = window.open("about:blank", "_blank");
+            if (!preview) { window.alert("Allow pop-ups to view the rent agreement."); return; }
+            preview.opener = null;
+            try {
+              const response = await apiFetch(`/branches/${branch.id}`);
+              const freshUrl = response?.data?.rent_agreement_url;
+              if (!freshUrl) throw new Error("Rent agreement is not available for this branch.");
+              preview.location.replace(freshUrl);
+            } catch (error) {
+              preview.close();
+              window.alert(error.message || "Could not open the rent agreement. Please try again.");
+            }
+          }} className="inline-flex text-xs font-semibold text-amber">Open current rent agreement</button>}
           <label className="block text-xs font-semibold text-navy/70">Upload rent agreement (PDF, DOC, DOCX or image)<input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" onChange={(event) => setRentAgreementFile(event.target.files?.[0] || null)} className="mt-1 block w-full rounded-lg border border-navy/15 px-3 py-2 text-sm" /></label>
           <Input
             label="Address"
