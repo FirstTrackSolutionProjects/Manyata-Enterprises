@@ -1839,7 +1839,6 @@ function EmployeesTab() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [operationsBranch, setOperationsBranch] = useState(null);
   const [salaryEmployee, setSalaryEmployee] = useState(null);
   const [trackingEmployee, setTrackingEmployee] = useState(null);
   const [credentials, setCredentials] = useState(null);
@@ -2871,6 +2870,7 @@ function BranchesTab() {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [operationsBranch, setOperationsBranch] = useState(null);
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
