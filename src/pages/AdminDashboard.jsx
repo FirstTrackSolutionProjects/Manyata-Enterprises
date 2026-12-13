@@ -3240,7 +3240,7 @@ function BranchOperationsModal({ branch, initialTab = "electricity", onClose, on
   const [proof, setProof] = useState(null);
   const [driverPhoto, setDriverPhoto] = useState(null);
   const [vehiclePhoto, setVehiclePhoto] = useState(null);
-  const [payment, setPayment] = useState({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), amount: "", reference_number: "", note: "" });
+  const [payment, setPayment] = useState({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), billing_period: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7), amount: "", reference_number: "", note: "" });
   const [vehicle, setVehicle] = useState({ driver_name: "", driver_phone: "", driver_license: "", vehicle_type: "", vehicle_make_model: "", vehicle_registration: "", note: "" });
   const inputClass = "mt-1 w-full min-w-0 rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm text-navy";
   const labelClass = "block min-w-0 text-xs font-semibold text-navy/70";
@@ -3260,7 +3260,7 @@ function BranchOperationsModal({ branch, initialTab = "electricity", onClose, on
     try {
       const uploaded = await uploadFilesToS3("branch-documents", proof ? { paymentProof: proof } : {});
       await addBranchPayment(branch.id, { ...payment, payment_type: tab, ...(uploaded.paymentProof ? { proof_key: uploaded.paymentProof } : {}) });
-      setPayment({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), amount: "", reference_number: "", note: "" });
+      setPayment({ payment_date: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }), billing_period: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7), amount: "", reference_number: "", note: "" });
       setProof(null); event.target.reset(); await load(); onChanged();
     } catch (err) { setError(err.message || "Could not save payment."); }
     finally { setSaving(false); }
@@ -3285,6 +3285,11 @@ function BranchOperationsModal({ branch, initialTab = "electricity", onClose, on
     try { await deleteBranchFleetItem(branch.id, id); await load(); onChanged(); }
     catch (err) { setError(err.message || "Could not remove fleet record."); }
   };
+  const billingPeriodLabel = (period) => {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period || "")) return "Billing month not recorded";
+    const [year, month] = period.split("-").map(Number);
+    return new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
+  };
 
   return <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-navy/60 p-3 sm:p-5">
     <section className="my-auto max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
@@ -3294,6 +3299,7 @@ function BranchOperationsModal({ branch, initialTab = "electricity", onClose, on
       <div className="grid min-w-0 gap-5 p-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] sm:p-6">
         {tab !== "fleet" ? <>
           <form onSubmit={submitPayment} className="min-w-0 space-y-3 rounded-xl border border-navy/10 bg-slate-50 p-4"><h4 className="font-bold text-navy">Add {tab === "electricity" ? "electricity" : "rent"} payment record</h4>
+            <label className={labelClass}>Bill month &amp; year<input type="month" required value={payment.billing_period} onChange={(e) => setPayment({ ...payment, billing_period: e.target.value })} className={inputClass} /></label>
             <label className={labelClass}>Payment date<input type="date" required value={payment.payment_date} onChange={(e) => setPayment({ ...payment, payment_date: e.target.value })} className={inputClass} /></label>
             <label className={labelClass}>Amount (₹)<input type="number" min="0.01" step="0.01" required value={payment.amount} onChange={(e) => setPayment({ ...payment, amount: e.target.value })} className={inputClass} /></label>
             <label className={labelClass}>Receipt / transaction number<input value={payment.reference_number} onChange={(e) => setPayment({ ...payment, reference_number: e.target.value })} className={inputClass} /></label>
@@ -3301,7 +3307,7 @@ function BranchOperationsModal({ branch, initialTab = "electricity", onClose, on
             <label className={labelClass}>Payment receipt<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setProof(e.target.files?.[0] || null)} className={inputClass} /></label>
             <button disabled={saving} className="w-full rounded-lg bg-amber px-4 py-2.5 text-sm font-bold text-navy disabled:opacity-60">{saving ? "Saving…" : "Save payment"}</button>
           </form>
-          <div className="min-w-0 space-y-3"><h4 className="font-bold text-navy">{tab === "electricity" ? "Electricity" : "Rent"} payment history</h4>{loading ? <p className="text-sm text-muted">Loading history…</p> : payments.length ? payments.map((item) => <article key={item.id} className="min-w-0 rounded-xl border border-navy/10 p-3 text-sm"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold text-navy">₹{Number(item.amount).toLocaleString("en-IN")}</p><p className="text-xs text-muted">{String(item.payment_date).slice(0, 10)}{item.reference_number ? ` · Ref ${item.reference_number}` : ""}</p></div><button type="button" onClick={() => removePayment(item.id)} className="text-xs font-semibold text-red-600">Delete</button></div>{item.note && <p className="mt-2 break-words text-xs text-muted">{item.note}</p>}{item.proof_url && <a href={item.proof_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-amber">Open receipt</a>}</article>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted">No payment records yet.</p>}</div>
+          <div className="min-w-0 space-y-3"><h4 className="font-bold text-navy">{tab === "electricity" ? "Electricity" : "Rent"} payment history</h4>{loading ? <p className="text-sm text-muted">Loading history…</p> : payments.length ? payments.map((item) => <article key={item.id} className="min-w-0 rounded-xl border border-navy/10 p-3 text-sm"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-bold text-navy">₹{Number(item.amount).toLocaleString("en-IN")}</p><p className="mt-1 text-xs font-semibold text-emerald-700">Bill paid for: {billingPeriodLabel(item.billing_period)}</p><p className="text-xs text-muted">Paid on {String(item.payment_date).slice(0, 10)}{item.reference_number ? ` · Ref ${item.reference_number}` : ""}</p></div><button type="button" onClick={() => removePayment(item.id)} className="text-xs font-semibold text-red-600">Delete</button></div>{item.note && <p className="mt-2 break-words text-xs text-muted">{item.note}</p>}{item.proof_url && <a href={item.proof_url} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-amber">Open receipt</a>}</article>) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-muted">No payment records yet.</p>}</div>
         </> : <>
           <form onSubmit={submitVehicle} className="min-w-0 space-y-3 rounded-xl border border-navy/10 bg-slate-50 p-4"><h4 className="font-bold text-navy">Add driver and vehicle</h4>
             <label className={labelClass}>Driver name<input required minLength={2} value={vehicle.driver_name} onChange={(e) => setVehicle({ ...vehicle, driver_name: e.target.value })} className={inputClass} /></label>
