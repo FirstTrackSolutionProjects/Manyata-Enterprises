@@ -13,64 +13,149 @@ const fileToDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
-async function renderIdentityCards(element, mimeType) {
-  const width = 740;
-  const height = Math.round(width / 1.48);
-  const clone = element.cloneNode(true);
-  const originalNodes = [element, ...element.querySelectorAll("*")];
-  const clonedNodes = [clone, ...clone.querySelectorAll("*")];
-  const pseudoRules = [];
-
-  originalNodes.forEach((original, index) => {
-    const copy = clonedNodes[index];
-    const computed = window.getComputedStyle(original);
-    for (const property of computed) copy.style.setProperty(property, computed.getPropertyValue(property));
-    copy.setAttribute("data-export-node", String(index));
-    ["before", "after"].forEach((pseudo) => {
-      const pseudoStyle = window.getComputedStyle(original, `::${pseudo}`);
-      if (pseudoStyle.content === "none" || pseudoStyle.content === "normal") return;
-      const declarations = [...pseudoStyle].map((property) => `${property}:${pseudoStyle.getPropertyValue(property)};`).join("");
-      pseudoRules.push(`[data-export-node="${index}"]::${pseudo}{${declarations}}`);
-    });
-  });
-
-  const pair = clone;
-  Object.assign(pair.style, { display: "grid", width: `${width}px`, maxWidth: "none", margin: "0", gridTemplateColumns: "360px 360px", gap: "20px" });
-  clone.querySelectorAll(".profile-id-card").forEach((card) => Object.assign(card.style, { width: "360px", maxWidth: "none", height: "auto", minHeight: "0", aspectRatio: ".72", margin: "0" }));
-
-  const sourceImages = [...element.querySelectorAll("img")];
-  const clonedImages = [...clone.querySelectorAll("img")];
-  await Promise.all(sourceImages.map(async (source, index) => {
-    try {
-      const response = await fetch(source.currentSrc || source.src, { mode: "cors" });
-      if (!response.ok) throw new Error("Image could not be loaded");
-      clonedImages[index].src = await fileToDataUrl(await response.blob());
-    } catch {
-      clonedImages[index]?.remove();
-    }
-  }));
-
-  const markup = new XMLSerializer().serializeToString(clone);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${pseudoRules.join("")}</style>${markup}</div></foreignObject></svg>`;
-  const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+async function loadSafeImage(source) {
+  if (!source) return null;
   try {
+    const response = await fetch(source, { mode: "cors", credentials: "same-origin" });
+    if (!response.ok) return null;
     const image = new Image();
-    image.src = svgUrl;
+    image.src = await fileToDataUrl(await response.blob());
     await image.decode();
-    const scale = 2;
-    const canvas = document.createElement("canvas");
-    canvas.width = width * scale;
-    canvas.height = height * scale;
-    const context = canvas.getContext("2d");
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
-    if (!blob) throw new Error("Could not create the ID card image.");
-    return blob;
-  } finally {
-    URL.revokeObjectURL(svgUrl);
+    return image;
+  } catch {
+    return null;
   }
+}
+
+async function renderIdentityCards(person, initials, mimeType) {
+  const scale = 2;
+  const width = 740;
+  const height = 500;
+  const [logo, portrait] = await Promise.all([
+    loadSafeImage(`${window.location.origin}/logo.png`),
+    loadSafeImage(person?.photo),
+  ]);
+  const canvas = document.createElement("canvas");
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Your browser could not prepare the ID card image.");
+  ctx.scale(scale, scale);
+
+  const roundedRect = (x, y, w, h, radius, fill, stroke, lineWidth = 1) => {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, radius);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth = lineWidth; ctx.strokeStyle = stroke; ctx.stroke(); }
+  };
+  const wrapText = (text, x, y, maxWidth, lineHeight, maxLines = 3) => {
+    const words = String(text || "").split(/\s+/);
+    let line = "";
+    let lineNumber = 0;
+    words.forEach((word) => {
+      const candidate = line ? `${line} ${word}` : word;
+      if (ctx.measureText(candidate).width > maxWidth && line) {
+        ctx.fillText(line, x, y + lineNumber * lineHeight);
+        line = word;
+        lineNumber += 1;
+      } else line = candidate;
+      if (lineNumber === maxLines - 1 && word !== words[words.length - 1]) return;
+    });
+    if (line && lineNumber < maxLines) ctx.fillText(line, x, y + lineNumber * lineHeight);
+  };
+  const drawBrand = (x, subtitle) => {
+    if (logo) ctx.drawImage(logo, x + 24, 30, 48, 48);
+    ctx.fillStyle = "#0b356d";
+    ctx.font = "800 20px Arial, sans-serif";
+    ctx.fillText("MANYATA ENTERPRISES", x + 88, 50);
+    ctx.fillStyle = "#086ac0";
+    ctx.font = "800 9px Arial, sans-serif";
+    ctx.fillText(subtitle, x + 88, 68);
+  };
+  const drawCardBase = (x) => {
+    roundedRect(x, 0, 360, 500, 22, "#ffffff", "#0d477f", 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(x + 1, 1, 358, 498, 21);
+    ctx.clip();
+    ctx.fillStyle = "#0b4d87";
+    ctx.fillRect(x, 0, 360, 18);
+    ctx.fillStyle = "#0a4b82";
+    ctx.fillRect(x, 460, 360, 40);
+    ctx.beginPath();
+    ctx.moveTo(x, 460);
+    ctx.quadraticCurveTo(x + 180, 420, x + 360, 460);
+    ctx.lineTo(x + 360, 468);
+    ctx.quadraticCurveTo(x + 180, 430, x, 468);
+    ctx.closePath();
+    ctx.fillStyle = "#f58b16";
+    ctx.fill();
+    ctx.restore();
+  };
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  drawCardBase(0);
+  drawCardBase(380);
+
+  drawBrand(0, "SOLAR TODAY · BRIGHTER TOMORROW");
+  if (portrait) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(62, 154, 39, 0, Math.PI * 2);
+    ctx.clip();
+    const ratio = Math.max(78 / portrait.width, 78 / portrait.height);
+    const cropWidth = 78 / ratio;
+    const cropHeight = 78 / ratio;
+    ctx.drawImage(portrait, (portrait.width - cropWidth) / 2, (portrait.height - cropHeight) / 2, cropWidth, cropHeight, 23, 115, 78, 78);
+    ctx.restore();
+  } else {
+    ctx.beginPath(); ctx.arc(62, 154, 39, 0, Math.PI * 2); ctx.fillStyle = "#fff2dc"; ctx.fill();
+    ctx.fillStyle = "#0b356d"; ctx.font = "800 24px Arial"; ctx.textAlign = "center"; ctx.fillText(initials, 62, 162); ctx.textAlign = "left";
+  }
+  ctx.beginPath(); ctx.arc(62, 154, 39, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = "#0b4d87"; ctx.stroke();
+  const cardName = person?.name || "Team Member";
+  ctx.fillStyle = "#0b356d";
+  ctx.font = "900 19px Arial, sans-serif";
+  wrapText(cardName.toUpperCase(), 112, 148, 230, 23, 2);
+  ctx.fillStyle = "#0a67b7"; ctx.font = "800 11px Arial, sans-serif";
+  ctx.fillText(String(person?.kind || "Employee").toUpperCase(), 112, 178);
+
+  const fields = [
+    ["ID", person?.id],
+    ["Mobile", person?.phone],
+    ["Role", [person?.designation, person?.department].filter(Boolean).join(" · ")],
+    ["Branch", person?.branch],
+  ].filter(([, value]) => value);
+  let fieldY = 226;
+  fields.forEach(([label, value]) => {
+    ctx.strokeStyle = "#b7d6ef"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(22, fieldY + 10); ctx.lineTo(338, fieldY + 10); ctx.stroke();
+    ctx.fillStyle = "#086ac0"; ctx.font = "700 11px Arial, sans-serif"; ctx.fillText(label, 24, fieldY);
+    ctx.fillStyle = "#102b55"; ctx.font = "800 11px Arial, sans-serif"; wrapText(value, 82, fieldY, 250, 14, 2);
+    fieldY += 38;
+  });
+  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.font = "900 10px Arial, sans-serif";
+  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", 180, 485); ctx.textAlign = "left";
+
+  drawBrand(380, "ABOUT CARD");
+  ctx.fillStyle = "#0a67c3"; ctx.font = "700 11px Arial, sans-serif";
+  wrapText("This card is the property of Manyata Enterprises. It is non-transferable and must be surrendered upon request or termination. If found, please return it to the address below.", 402, 112, 315, 18, 4);
+  roundedRect(402, 188, 316, 34, 17, "#0b4d87");
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 11px Arial, sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("AUTHORIZED SIGNATURE", 560, 210);
+  ctx.fillStyle = "#111827"; ctx.font = 'italic 34px "Brush Script MT", "Segoe Script", cursive';
+  ctx.fillText("Ramesh", 560, 270);
+  ctx.strokeStyle = "#172033"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(500, 280); ctx.lineTo(620, 280); ctx.stroke();
+  ctx.fillStyle = "#172033"; ctx.font = "600 10px Arial"; ctx.fillText("(Authorized Signatory)", 560, 298);
+  ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 10px Arial, sans-serif";
+  wrapText(COMPANY_ADDRESS, 402, 430, 310, 14, 2);
+  ctx.fillText("www.manyataenterprises.com", 402, 458);
+  ctx.fillText(COMPANY_PHONE, 402, 480);
+  ctx.textAlign = "left";
+
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
+  if (!blob) throw new Error("Could not create the ID card image.");
+  return blob;
 }
 
 export default function ProfileIdentityCard({ person, className = "" }) {
@@ -121,7 +206,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
     setExportError("");
     try {
       const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
-      const blob = await renderIdentityCards(pair, mimeType);
+      const blob = await renderIdentityCards(person, initials, mimeType);
       const url = URL.createObjectURL(blob);
       const safeName = (person?.name || "team-member").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "team-member";
       const anchor = document.createElement("a");
