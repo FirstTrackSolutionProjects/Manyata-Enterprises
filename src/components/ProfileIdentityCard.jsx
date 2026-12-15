@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Download, IdCard, MapPin, Phone, Globe, Briefcase } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { isTejashHrEmployee } from "../utils/employeeRoles";
+import { fetchProfileImageBlob } from "../services/api";
 
 const COMPANY_ADDRESS = "Plot No. 1176, Dagarapada, Turigadia, Khaira, Balasore - 756047, Odisha";
 const COMPANY_PHONE = "+91 7008581300";
@@ -13,13 +14,18 @@ const fileToDataUrl = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
-async function loadSafeImage(source) {
+async function loadSafeImage(source, fetchImageBlob = null) {
   if (!source) return null;
   try {
-    const response = await fetch(source, { mode: "cors", credentials: "same-origin" });
-    if (!response.ok) return null;
+    const blob = fetchImageBlob
+      ? await fetchImageBlob(source)
+      : await (async () => {
+          const response = await fetch(source, { mode: "cors", credentials: "same-origin" });
+          if (!response.ok) throw new Error("Image could not be loaded");
+          return response.blob();
+        })();
     const image = new Image();
-    image.src = await fileToDataUrl(await response.blob());
+    image.src = await fileToDataUrl(blob);
     await image.decode();
     return image;
   } catch {
@@ -33,7 +39,7 @@ async function renderIdentityCards(person, initials, mimeType) {
   const height = 500;
   const [logo, portrait] = await Promise.all([
     loadSafeImage(`${window.location.origin}/logo.png`),
-    loadSafeImage(person?.photo),
+    loadSafeImage(person?.photo, fetchProfileImageBlob),
   ]);
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;

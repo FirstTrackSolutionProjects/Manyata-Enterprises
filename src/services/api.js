@@ -345,6 +345,14 @@ export const fileUrl = (storedPath) => {
   return `${API_BASE}/${storedPath.replace(/^\/+/, "")}`;
 };
 
+export const fetchProfileImageBlob = async (source) => {
+  const response = await fetch(`${API_URL}/uploads/image?key=${encodeURIComponent(source || "")}`, {
+    credentials: "include",
+  });
+  if (!response.ok) throw new Error("Profile image could not be loaded for export.");
+  return response.blob();
+};
+
 /* ── Admin ──────────────────────────────────────────── */
 
 export const getDashboardStats = () => apiFetch("/admin/stats");
