@@ -37,6 +37,7 @@ import PartnerCreateModal from "../components/PartnerCreateModal";
 import PartnerReferralPicker from "../components/PartnerReferralPicker";
 import SubmissionCreateModal from "../components/SubmissionCreateModal";
 import EmployeeProfile from "../components/EmployeeProfile";
+import ProfileIdentityCard from "../components/ProfileIdentityCard";
 import LeaveRequests from "../components/LeaveRequests";
 import EmployeeExitRequests from "../components/EmployeeExitRequests";
 import EmployeeTerminations from "../components/EmployeeTerminations";
@@ -1841,6 +1842,7 @@ function EmployeesTab() {
   const [editing, setEditing] = useState(null);
   const [salaryEmployee, setSalaryEmployee] = useState(null);
   const [trackingEmployee, setTrackingEmployee] = useState(null);
+  const [idCardEmployee, setIdCardEmployee] = useState(null);
   const [credentials, setCredentials] = useState(null);
   const [search, setSearch] = useState("");
   const listRequestId = useRef(0);
@@ -2048,6 +2050,7 @@ function EmployeesTab() {
                   </td>
                   {canEditEmployees && <td className="p-3">
                     <div className="flex flex-wrap gap-1.5">
+                      <button onClick={() => setIdCardEmployee(u)} className="rounded bg-amber-soft px-2 py-1 text-xs font-semibold text-navy hover:bg-amber/30" title="View employee ID card">ID Card</button>
                       <button
                         onClick={() => {
                           setEditing(u);
@@ -2129,6 +2132,7 @@ function EmployeesTab() {
       )}
       {salaryEmployee && <SalarySlipModal key={salaryEmployee.id} employee={{ ...salaryEmployee, month: salaryEmployee.pay_month || new Date().getMonth() + 1, year: salaryEmployee.pay_year || new Date().getFullYear() }} onClose={() => setSalaryEmployee(null)} onGenerate={generateEmployeeSalarySlip} />}
       {trackingEmployee && <EmployeeAttendanceModal employee={trackingEmployee} onClose={() => setTrackingEmployee(null)} />}
+      {idCardEmployee && <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-navy/60 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setIdCardEmployee(null); }}><div className="my-auto w-full max-w-5xl rounded-2xl bg-white p-4 shadow-2xl sm:p-6"><div className="mb-3 flex justify-end"><button type="button" onClick={() => setIdCardEmployee(null)} className="rounded-full border border-navy/15 px-3 py-1.5 text-sm font-bold text-navy">Close</button></div><ProfileIdentityCard person={{ name: idCardEmployee.name, id: idCardEmployee.user_id, phone: idCardEmployee.phone, designation: idCardEmployee.designation, department: idCardEmployee.department, branch: idCardEmployee.branch_name, photo: idCardEmployee.profilePhoto, kind: "Employee" }} /></div></div>}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import DashboardLayout from "../components/DashboardLayout";
 import DashboardWelcome from "../components/DashboardWelcome";
+import ProfileIdentityCard from "../components/ProfileIdentityCard";
 import { useAuth } from "../contexts/AuthContext";
 import { fileUrl, getMyCommissionPayouts, getMyPartnerApplications, getMyPartnerHierarchy, setMyChildPartnerCommission } from "../services/api";
 import { hasActionPermission } from "../utils/permissions";
@@ -316,7 +317,7 @@ export default function PartnerDashboard() {
       `}</style>
 
       {section === "commissions" ? <PartnerCommissionSection />
-        : section === "profile" ? <PartnerProfile profile={partnerProfile} partnerType={partnerType} />
+        : section === "profile" ? <PartnerProfile profile={partnerProfile} partnerType={partnerType} accountId={user?.userId || user?.user_id} />
         : section === "dashboard" ? <div className="space-y-5">
           <DashboardWelcome name={user?.partnerCompanyName || user?.name || partnerType} description="Your partner account details and the sections the owner has allowed you to access." />
 
@@ -562,7 +563,7 @@ export default function PartnerDashboard() {
 
 /* -------------------------------- profile --------------------------------- */
 
-function PartnerProfile({ profile, partnerType }) {
+function PartnerProfile({ profile, partnerType, accountId }) {
   const profilePhoto = profile?.documentUrls?.Photo || (profile?.file_photo ? fileUrl(profile.file_photo) : null);
   const groups = [
     ["Contact", [
@@ -588,6 +589,7 @@ function PartnerProfile({ profile, partnerType }) {
     ]],
   ];
   const documents = Object.entries(profile?.documentUrls || {}).filter(([label]) => label !== "Photo");
+  const cardId = accountId || `PTR-${String(profile?.id || "").padStart(5, "0")}`;
   return <section className="space-y-5">
     <div className={`${cardBase} overflow-hidden`}>
       <div className="relative h-28 overflow-hidden bg-gradient-to-r from-navy via-navy to-[#263c60] sm:h-32">
@@ -615,6 +617,8 @@ function PartnerProfile({ profile, partnerType }) {
         </div>
       </div>
     </div>
+
+    <ProfileIdentityCard person={{ name: profile?.contact_name || profile?.company_name || "Partner", id: cardId, phone: profile?.phone, designation: profile?.company_name, department: partnerType, branch: [profile?.city, profile?.state].filter(Boolean).join(", "), photo: profilePhoto, kind: partnerType || "Partner" }} />
 
     {/* Short groups sit side by side; Business and Bank take the full row */}
     <div className="grid gap-5 lg:grid-cols-2">

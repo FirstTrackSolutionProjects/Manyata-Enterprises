@@ -3,6 +3,7 @@ import { BadgeCheck, Briefcase, Building2, CalendarDays, Check, Copy, Droplet, F
 import { useAuth } from "../contexts/AuthContext";
 import { updateMyEmployeeProfile } from "../services/api";
 import JoinUsDetailsModal from "./JoinUsDetailsModal";
+import ProfileIdentityCard from "./ProfileIdentityCard";
 
 /* ── UI-only helpers (styles, icons) ───────────────── */
 
@@ -112,6 +113,7 @@ export default function EmployeeProfile() {
         {group.fields.map(([label, value]) => <FieldTile key={label} label={label} value={displayProfileValue(value)} />)}
       </dl>
     </Section>)}
+    <ProfileIdentityCard person={{ name: employeeName, id: employeeId, phone: user?.phone, designation: profile.designation || user?.designation, department: user?.department, branch: user?.branchName, photo: user?.profilePhoto, kind: "Employee" }} />
     {profile.description && <Section title="About">
       <dl className="grid grid-cols-1 gap-3"><FieldTile label="Description" value={displayProfileValue(profile.description)} /></dl>
     </Section>}
