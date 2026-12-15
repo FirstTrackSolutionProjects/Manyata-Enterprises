@@ -50,7 +50,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-back .profile-id-content { padding:30px 22px 46px; }
       .profile-id-about { margin:18px 0 12px; color:#0a67c3; font-size:11px; font-weight:700; line-height:1.5; }
       .profile-id-signature-label { border-radius:999px; background:#0b4d87; padding:6px 12px; color:#fff; text-align:center; font-size:11px; font-weight:900; letter-spacing:.05em; }
-      .profile-id-signature { display:block; width:100%; height:auto; max-width:100%; margin:8px auto 0; object-fit:contain; }
+      .profile-id-signature { display:table; position:relative; margin:8px auto 2px; border-bottom:2px solid #172033; padding:0 14px 2px; color:#111827; text-align:center; font-family:"Segoe Script","Brush Script MT",cursive; font-size:30px; font-style:italic; line-height:1.1; }
+      .profile-id-signatory { color:#172033; text-align:center; font-size:10px; font-weight:600; }
       .profile-id-address { display:grid; gap:5px; margin-top:12px; color:white; font-size:10px; font-weight:700; line-height:1.35; }
       .profile-id-address div { display:flex; gap:8px; }
       @media (max-width: 760px) { .profile-id-pair { grid-template-columns:1fr; } .profile-id-card { width:min(100%,360px); margin:0 auto; } }
@@ -68,7 +69,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
         body.printing-profile-id .profile-id-name { font-size:12pt !important; }
         body.printing-profile-id .profile-id-field { font-size:7pt !important; }
         body.printing-profile-id .profile-id-about,.profile-id-address { font-size:7pt !important; }
-        body.printing-profile-id .profile-id-signature { width:100% !important; max-width:100% !important; height:auto !important; }
+        body.printing-profile-id .profile-id-signature { font-size:17pt !important; }
         body.printing-profile-id .profile-id-download { display:none !important; }
         @page { size:A4 portrait; margin:12mm; }
       }
@@ -97,7 +98,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
             <div className="profile-id-brand"><img src="/logo.png" alt="Manyata Enterprises"/><span><strong>MANYATA ENTERPRISES</strong><small>ABOUT CARD</small></span></div>
             <p className="profile-id-about">This card is the property of Manyata Enterprises. It is non-transferable and must be surrendered upon request or termination. If found, please return it to the address below.</p>
             <div className="profile-id-signature-label">AUTHORIZED SIGNATURE</div>
-            <img className="profile-id-signature" src="/id-authorized-signature.png" alt="Manyata proprietor seal and signature" />
+            <div className="profile-id-signature">Ramesh</div>
+            <div className="profile-id-signatory">(Authorized Signatory)</div>
             <div className="profile-id-address"><div><MapPin size={14}/><span>{COMPANY_ADDRESS}</span></div><div><Globe size={14}/><span>www.manyataenterprises.com</span></div><div><Phone size={14}/><span>{COMPANY_PHONE}</span></div></div>
           </div>
         </article>
