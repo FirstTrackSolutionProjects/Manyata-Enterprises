@@ -70,14 +70,11 @@ async function renderIdentityCards(person, initials, mimeType) {
     if (line && lineNumber < maxLines) ctx.fillText(line, x, y + lineNumber * lineHeight);
   };
   const drawBrand = (x, subtitle) => {
-    if (logo) ctx.drawImage(logo, x + 143, 23, 74, 58);
-    ctx.fillStyle = "#0b356d";
+    if (logo) ctx.drawImage(logo, x + 130, 22, 100, 74);
     ctx.textAlign = "center";
-    ctx.font = "900 28px Arial, sans-serif";
-    ctx.fillText("MANYATA", x + 180, 106);
     ctx.fillStyle = "#086ac0";
     ctx.font = "800 9px Arial, sans-serif";
-    ctx.fillText(subtitle, x + 180, 120);
+    ctx.fillText(subtitle, x + 180, 112);
     ctx.textAlign = "left";
   };
   const drawCardBase = (x) => {
@@ -92,11 +89,11 @@ async function renderIdentityCards(person, initials, mimeType) {
     ctx.fillRect(x, 460, 360, 40);
     if (x === 0) {
       ctx.fillStyle = "#0a4b82";
-      ctx.beginPath(); ctx.moveTo(x, 176); ctx.lineTo(x + 360, 176); ctx.lineTo(x + 360, 260); ctx.lineTo(x, 260); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x, 177); ctx.lineTo(x + 84, 207); ctx.lineTo(x, 242); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 360, 177); ctx.lineTo(x + 276, 207); ctx.lineTo(x + 360, 242); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#f58b16";
-      ctx.beginPath(); ctx.moveTo(x, 176); ctx.lineTo(x + 70, 205); ctx.lineTo(x, 232); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + 360, 176); ctx.lineTo(x + 290, 205); ctx.lineTo(x + 360, 232); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(x, 181, 7, 47); ctx.fillRect(x + 353, 181, 7, 47);
+      ctx.beginPath(); ctx.moveTo(x, 176); ctx.lineTo(x + 70, 202); ctx.lineTo(x, 229); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(x + 360, 176); ctx.lineTo(x + 290, 202); ctx.lineTo(x + 360, 229); ctx.closePath(); ctx.fill();
     }
     ctx.beginPath();
     ctx.moveTo(x, 460);
@@ -137,7 +134,7 @@ async function renderIdentityCards(person, initials, mimeType) {
   const fields = [
     ["ID", person?.id],
     ["Mobile", person?.phone],
-    [person?.kind === "Partner" ? "Type" : "Dept", [person?.designation, person?.department].filter(Boolean).join(" Â· ") || person?.kind],
+    [person?.kind === "Partner" ? "Type" : "Dept", [person?.designation, person?.department].filter(Boolean).join(" / ") || person?.kind],
     ...(person?.bloodGroup ? [["Blood Group", person.bloodGroup]] : []),
   ].filter(([, value]) => value);
   let fieldY = 326;
@@ -148,12 +145,14 @@ async function renderIdentityCards(person, initials, mimeType) {
   ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", 180, 485); ctx.textAlign = "left";
 
   drawBrand(380, "TRANSFORMING ENERGY SOLUTIONS"); roundedRect(455, 123, 210, 32, 16, "#152855"); ctx.fillStyle = "#fff"; ctx.font = "800 12px Arial"; ctx.textAlign = "center"; ctx.fillText("ABOUT CARD", 560, 144);
+  ctx.textAlign = "left";
   ctx.fillStyle = "#0a67c3"; ctx.font = "700 11px Arial, sans-serif";
   wrapText("This card is the property of Manyata Enterprises. This card is non-transferable and must be surrendered upon request or termination of employment. If found, please return this card to the company.", 402, 190, 315, 22, 5); ctx.strokeStyle = "#152855"; ctx.beginPath(); ctx.moveTo(412, 318); ctx.lineTo(708, 318); ctx.stroke(); roundedRect(445, 330, 230, 32, 16, "#152855");
   ctx.fillStyle = "#ffffff"; ctx.font = "900 11px Arial, sans-serif"; ctx.textAlign = "center";
   ctx.fillText("AUTHORIZED SIGNATURE", 560, 351); ctx.fillStyle = "#111827"; ctx.font = 'italic 28px "Brush Script MT", "Segoe Script", cursive'; ctx.fillText("Uttam Kumar Dalai", 560, 405); ctx.fillStyle = "#172033"; ctx.font = "600 10px Arial"; ctx.fillText("(Authorized Signatory)", 560, 427);
   ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 10px Arial, sans-serif";
-  wrapText(COMPANY_ADDRESS, 402, 452, 310, 12, 2); ctx.fillText("www.manyataenterprises.com  ·  +91 7008581300", 402, 483);
+  ctx.font = "700 8px Arial, sans-serif";
+  wrapText(COMPANY_ADDRESS, 402, 473, 310, 10, 2); ctx.fillText("www.manyataenterprises.com  |  +91 7008581300", 402, 495);
   ctx.textAlign = "left";
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
@@ -256,8 +255,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-front .profile-id-content { padding:24px 20px 44px; }
       .profile-id-front { background:linear-gradient(155deg,transparent 0 36%,#f58b16 36% 39%,#0a4b82 39% 50%,transparent 50%) left center/50% 100% no-repeat,linear-gradient(205deg,transparent 0 36%,#f58b16 36% 39%,#0a4b82 39% 50%,transparent 50%) right center/50% 100% no-repeat,#fff; }
       .profile-id-front .profile-id-brand,.profile-id-back .profile-id-brand { flex-direction:column; gap:0; text-align:center; }
-      .profile-id-front .profile-id-brand img,.profile-id-back .profile-id-brand img { width:74px; height:58px; }
-      .profile-id-front .profile-id-brand strong,.profile-id-back .profile-id-brand strong { font-size:28px; letter-spacing:.02em; }
+      .profile-id-front .profile-id-brand img,.profile-id-back .profile-id-brand img { width:100px; height:74px; }
+      .profile-id-front .profile-id-brand strong,.profile-id-back .profile-id-brand strong { display:none; }
       .profile-id-front .profile-id-brand small,.profile-id-back .profile-id-brand small { color:#364963; font-size:9px; letter-spacing:0; }
       .profile-id-front .profile-id-person { justify-content:center; margin:12px 0 4px; }
       .profile-id-front .profile-id-photo { width:110px; height:110px; flex-basis:110px; border-width:3px; background:#f7f7f7; }
