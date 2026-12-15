@@ -6,24 +6,134 @@ import { isTejashHrEmployee } from "../utils/employeeRoles";
 const COMPANY_ADDRESS = "Plot No. 1176, Dagarapada, Turigadia, Khaira, Balasore - 756047, Odisha";
 const COMPANY_PHONE = "+91 7008581300";
 
+const fileToDataUrl = (blob) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = reject;
+  reader.readAsDataURL(blob);
+});
+
+async function renderIdentityCards(element, mimeType) {
+  const width = 740;
+  const height = Math.round(width / 1.48);
+  const clone = element.cloneNode(true);
+  const originalNodes = [element, ...element.querySelectorAll("*")];
+  const clonedNodes = [clone, ...clone.querySelectorAll("*")];
+  const pseudoRules = [];
+
+  originalNodes.forEach((original, index) => {
+    const copy = clonedNodes[index];
+    const computed = window.getComputedStyle(original);
+    for (const property of computed) copy.style.setProperty(property, computed.getPropertyValue(property));
+    copy.setAttribute("data-export-node", String(index));
+    ["before", "after"].forEach((pseudo) => {
+      const pseudoStyle = window.getComputedStyle(original, `::${pseudo}`);
+      if (pseudoStyle.content === "none" || pseudoStyle.content === "normal") return;
+      const declarations = [...pseudoStyle].map((property) => `${property}:${pseudoStyle.getPropertyValue(property)};`).join("");
+      pseudoRules.push(`[data-export-node="${index}"]::${pseudo}{${declarations}}`);
+    });
+  });
+
+  const pair = clone;
+  Object.assign(pair.style, { display: "grid", width: `${width}px`, maxWidth: "none", margin: "0", gridTemplateColumns: "360px 360px", gap: "20px" });
+  clone.querySelectorAll(".profile-id-card").forEach((card) => Object.assign(card.style, { width: "360px", maxWidth: "none", height: "auto", minHeight: "0", aspectRatio: ".72", margin: "0" }));
+
+  const sourceImages = [...element.querySelectorAll("img")];
+  const clonedImages = [...clone.querySelectorAll("img")];
+  await Promise.all(sourceImages.map(async (source, index) => {
+    try {
+      const response = await fetch(source.currentSrc || source.src, { mode: "cors" });
+      if (!response.ok) throw new Error("Image could not be loaded");
+      clonedImages[index].src = await fileToDataUrl(await response.blob());
+    } catch {
+      clonedImages[index]?.remove();
+    }
+  }));
+
+  const markup = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><foreignObject x="0" y="0" width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${pseudoRules.join("")}</style>${markup}</div></foreignObject></svg>`;
+  const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const image = new Image();
+    image.src = svgUrl;
+    await image.decode();
+    const scale = 2;
+    const canvas = document.createElement("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
+    if (!blob) throw new Error("Could not create the ID card image.");
+    return blob;
+  } finally {
+    URL.revokeObjectURL(svgUrl);
+  }
+}
+
 export default function ProfileIdentityCard({ person, className = "" }) {
   const { user } = useAuth();
   const [printing, setPrinting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const canDownload = user?.role === "owner" || isTejashHrEmployee(user);
   const name = person?.name || "Team Member";
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "M";
 
-  const downloadCard = () => {
+  const downloadCard = (event) => {
+    setExportError("");
     setPrinting(true);
-    document.body.classList.add("printing-profile-id");
-    const cleanup = () => {
-      document.body.classList.remove("printing-profile-id");
+    const section = event.currentTarget.closest(".profile-id-section");
+    const printRoot = section?.querySelector(".profile-id-print-root");
+    const printWindow = window.open("", "_blank", "width=900,height=700");
+    if (!printRoot || !printWindow) {
       setPrinting(false);
-      window.removeEventListener("afterprint", cleanup);
+      return;
+    }
+    const styles = [...section.querySelectorAll("style")].map((style) => style.outerHTML).join("");
+    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => `<link rel="stylesheet" href="${link.href}">`).join("");
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${window.location.origin}/"><title>Manyata ID Card</title>${stylesheets}${styles}</head><body class="printing-profile-id">${printRoot.outerHTML}</body></html>`);
+    printWindow.document.close();
+    const cleanup = () => {
+      setPrinting(false);
+      if (!printWindow.closed) printWindow.close();
     };
-    window.addEventListener("afterprint", cleanup, { once: true });
-    window.print();
-    window.setTimeout(cleanup, 1500);
+    printWindow.onafterprint = cleanup;
+    window.setTimeout(async () => {
+      try {
+        await printWindow.document.fonts.ready;
+        await Promise.all([...printWindow.document.images].map((image) => image.decode().catch(() => {})));
+        printWindow.focus();
+        printWindow.print();
+      } catch {
+        cleanup();
+      }
+    }, 250);
+    window.setTimeout(cleanup, 30000);
+  };
+
+  const downloadImage = async (format) => {
+    const pair = document.querySelector(".profile-id-pair");
+    if (!pair) return;
+    setPrinting(true);
+    setExportError("");
+    try {
+      const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
+      const blob = await renderIdentityCards(pair, mimeType);
+      const url = URL.createObjectURL(blob);
+      const safeName = (person?.name || "team-member").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "team-member";
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${safeName}-id-card.${format}`;
+      anchor.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setExportError(error.message || `Could not download the ${format.toUpperCase()} ID card.`);
+    } finally {
+      setPrinting(false);
+    }
   };
 
   return <section className={`profile-id-section rounded-2xl border border-navy/10 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
@@ -77,8 +187,9 @@ export default function ProfileIdentityCard({ person, className = "" }) {
     <div className="profile-id-print-root">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-bold text-navy">Manyata ID Card</h3><p className="text-xs text-muted">Front and back · ID: {person?.id || "—"}</p></div>
-        {canDownload && <button type="button" onClick={downloadCard} disabled={printing} className="profile-id-download inline-flex items-center gap-2 rounded-full bg-amber px-4 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={14}/>{printing ? "Preparing..." : "Download ID Card"}</button>}
+        {canDownload && <div className="profile-id-download flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button><button type="button" onClick={() => downloadImage("jpg")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>JPG</button><button type="button" onClick={downloadCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>PDF</button></div>}
       </div>
+      {exportError && <p role="alert" className="mb-3 text-xs font-semibold text-red-700">{exportError}</p>}
       <div className="profile-id-pair">
         <article className="profile-id-card profile-id-front">
           <div className="profile-id-content">
