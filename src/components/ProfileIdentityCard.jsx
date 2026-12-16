@@ -31,6 +31,9 @@ const ABOUT_TEXT = [
 ];
 const COMPANY_WEBSITE = "www.manyataenterprises.com";
 const COMPANY_MOBILE = "+91 8114721300  |  +91 7077720111";
+const getBranchAddress = (person) => /rourkela/i.test(String(person?.branch || ""))
+  ? "Rourkela, Odisha - 769001"
+  : "";
 
 const filenamePart = (value, fallback) => String(value || fallback)
   .normalize("NFKD")
@@ -262,8 +265,10 @@ async function renderIdentityCards(person, initials, mimeType) {
   ctx.beginPath(); ctx.roundRect(bx, 0, CW, CH, 18); ctx.clip();
   ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, 464, CW, 36);
   ctx.restore();
-  centerText(COMPANY_WEBSITE, bx + 180, 431, `700 12px ${FONT}`, "#ffffff");
-  centerText(COMPANY_MOBILE, bx + 180, 453, `700 12px ${FONT}`, "#ffffff");
+  const branchAddress = getBranchAddress(person);
+  if (branchAddress) centerText(branchAddress, bx + 180, 410, `700 10px ${FONT}`, "#ffffff");
+  centerText(COMPANY_WEBSITE, bx + 180, branchAddress ? 430 : 431, `700 12px ${FONT}`, "#ffffff");
+  centerText(COMPANY_MOBILE, bx + 180, branchAddress ? 450 : 453, `700 12px ${FONT}`, "#ffffff");
   centerText("THANK YOU FOR BEING A PART OF MANYATA FAMILY", bx + 180, 485, `700 10px ${FONT}`, LABEL);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
@@ -414,6 +419,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-signatory { top:36em; left:0; right:0; height:1.6em; line-height:1.6em; text-align:center; }
       .profile-id-signatory span { font-size:1.2em; font-weight:600; color:#172033; }
       .profile-id-contact { top:41.2em; left:0; right:0; height:4.8em; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6em; color:#fff; }
+      .profile-id-contact-with-address { top:40.2em; height:5.8em; gap:.35em; }
       .profile-id-contact span { font-size:1.15em; line-height:1.2; font-weight:700; }
       .profile-id-thank { left:0; right:0; bottom:0; height:3.6em; line-height:3.6em; background:#fff; text-align:center; font-weight:700; color:#1f2a4d; }
 
@@ -473,7 +479,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
             <div className="profile-id-pill profile-id-pill-sign"><span>AUTHORIZED SIGNATURE</span></div>
             <div className="profile-id-sig"><span>{SIGNATORY}</span></div>
             <div className="profile-id-signatory"><span>(Authorized Signatory)</span></div>
-            <div className="profile-id-contact">
+            <div className={`profile-id-contact${getBranchAddress(person) ? " profile-id-contact-with-address" : ""}`}>
+              {getBranchAddress(person) && <span>{getBranchAddress(person)}</span>}
               <span>{COMPANY_WEBSITE}</span>
               <span>{COMPANY_MOBILE}</span>
             </div>
