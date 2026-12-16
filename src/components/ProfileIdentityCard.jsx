@@ -289,10 +289,24 @@ async function renderIdentityCards(person, initials, mimeType) {
 
 async function createIdentityCardPdf(person, initials) {
   const jpegBlob = await renderIdentityCards(person, initials, "image/jpeg");
-  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+  const bitmap = await createImageBitmap(jpegBlob);
+  const cropCard = async (side) => {
+    const cardCanvas = document.createElement("canvas");
+    cardCanvas.width = CW * 2;
+    cardCanvas.height = CH * 2;
+    const cardContext = cardCanvas.getContext("2d");
+    if (!cardContext) throw new Error("Your browser could not prepare the ID card PDF.");
+    const sourceX = side === "front" ? 0 : (CW + 20) * 2;
+    cardContext.drawImage(bitmap, sourceX, 0, CW * 2, CH * 2, 0, 0, CW * 2, CH * 2);
+    const blob = await new Promise((resolve) => cardCanvas.toBlob(resolve, "image/jpeg", 0.96));
+    if (!blob) throw new Error("Could not create an ID card PDF page.");
+    return new Uint8Array(await blob.arrayBuffer());
+  };
+  const [frontBytes, backBytes] = await Promise.all([cropCard("front"), cropCard("back")]);
+  bitmap.close();
   const encoder = new TextEncoder();
   const parts = [];
-  const offsets = [0];
+  const offsets = Array(9).fill(0);
   let byteLength = 0;
   const append = (part) => {
     const bytes = typeof part === "string" ? encoder.encode(part) : part;
@@ -306,16 +320,20 @@ async function createIdentityCardPdf(person, initials) {
 
   append("%PDF-1.4\n");
   object(1, "<< /Type /Catalog /Pages 2 0 R >>");
-  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /CardImage 4 0 R >> >> /Contents 5 0 R >>");
-  offsets[4] = byteLength;
-  append(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${CW * 2 + 20} /Height ${CH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
-  append(jpegBytes);
-  append("\nendstream\nendobj\n");
-  const content = "q\n790 0 0 534 26 30 cm\n/CardImage Do\nQ\n";
-  object(5, `<< /Length ${encoder.encode(content).length} >>\nstream\n${content}endstream`);
+  object(2, "<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>");
+  const addCardPage = (pageObject, imageObject, contentObject, imageBytes) => {
+    object(pageObject, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${CW} ${CH}] /Resources << /XObject << /CardImage ${imageObject} 0 R >> >> /Contents ${contentObject} 0 R >>`);
+    offsets[imageObject] = byteLength;
+    append(`${imageObject} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${CW * 2} /Height ${CH * 2} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imageBytes.length} >>\nstream\n`);
+    append(imageBytes);
+    append("\nendstream\nendobj\n");
+    const content = `q\n${CW} 0 0 ${CH} 0 0 cm\n/CardImage Do\nQ\n`;
+    object(contentObject, `<< /Length ${encoder.encode(content).length} >>\nstream\n${content}endstream`);
+  };
+  addCardPage(3, 4, 5, frontBytes);
+  addCardPage(6, 7, 8, backBytes);
   const xrefOffset = byteLength;
-  append(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  append(`xref\n0 9\n0000000000 65535 f \n${offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 9 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
   return new Blob(parts, { type: "application/pdf" });
 }
 
