@@ -618,7 +618,7 @@ function PartnerProfile({ profile, partnerType, accountId }) {
       </div>
     </div>
 
-    <ProfileIdentityCard person={{ name: profile?.contact_name || profile?.company_name || "Partner", id: cardId, phone: profile?.phone, designation: profile?.company_name, department: partnerType, branch: [profile?.city, profile?.state].filter(Boolean).join(", "), photo: profilePhoto, kind: partnerType || "Partner" }} />
+    <ProfileIdentityCard person={{ name: profile?.contact_name || profile?.company_name || "Partner", id: cardId, phone: profile?.phone, designation: profile?.company_name, department: partnerType, branch: [profile?.city, profile?.state].filter(Boolean).join(", "), state: profile?.state, photo: profilePhoto, kind: "Partner" }} />
 
     {/* Short groups sit side by side; Business and Bank take the full row */}
     <div className="grid gap-5 lg:grid-cols-2">

@@ -49,6 +49,14 @@ const partnerDepartment = (person) => {
   return `${department} (${stateCode})`;
 };
 
+const partnerStateLabel = (person) => {
+  const state = String(person?.state || person?.branch?.split(",").at(-1) || "").trim();
+  if (!state) return "";
+  if (/west\s*bengal/i.test(state)) return "West Bengal - WB";
+  if (/odisha|orissa/i.test(state)) return "Odisha - OD";
+  return state;
+};
+
 const buildFields = (person) => {
   const isPartner = person?.kind === "Partner";
   return [
@@ -57,7 +65,10 @@ const buildFields = (person) => {
     isPartner
       ? { icon: "briefcase", label: "Type", value: "Partner" }
       : { icon: "briefcase", label: "Employee", value: [person?.designation, person?.department].filter(Boolean).join(" / ") || "Employee" },
-    ...(isPartner ? [{ icon: "briefcase", label: "Dept", value: partnerDepartment(person) }] : []),
+    ...(isPartner ? [
+      { icon: "briefcase", label: "Dept", value: partnerDepartment(person) },
+      { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
+    ] : []),
   ].filter((row) => row.value);
 };
 
