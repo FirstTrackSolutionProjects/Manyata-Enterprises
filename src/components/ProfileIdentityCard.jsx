@@ -64,7 +64,7 @@ const buildFields = (person) => {
     { icon: "id", label: isPartner ? "Partner ID" : "Emp ID", value: person?.id },
     isPartner
       ? { icon: "briefcase", label: "Type", value: "Partner" }
-      : { icon: "briefcase", label: "Employee", value: [person?.designation, person?.department].filter(Boolean).join(" / ") || "Employee" },
+      : { icon: "briefcase", label: "Designation", value: person?.designation || "Employee" },
     ...(isPartner ? [
       { icon: "briefcase", label: "Dept", value: partnerDepartment(person) },
       { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
