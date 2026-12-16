@@ -227,9 +227,11 @@ async function renderIdentityCards(person, initials, mimeType) {
     drawIcon(ctx, row.icon, 47, cy, 12, "#ffffff");
     ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
     ctx.fillText(row.label, 66, cy + 4.5);
-    ctx.fillText(":", 140, cy + 4.5);
+    const colonX = 66 + ctx.measureText(row.label).width + 7;
+    ctx.fillText(":", colonX, cy + 4.5);
     ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = "#3a3a3a";
-    ctx.fillText(ellipsize(row.value, 176), 148, cy + 4.5);
+    const valueX = colonX + 10;
+    ctx.fillText(ellipsize(row.value, Math.max(80, 324 - valueX)), valueX, cy + 4.5);
     ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(66, rowTop + 26); ctx.lineTo(324, rowTop + 26); ctx.stroke();
     rowTop += 26;
@@ -423,6 +425,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-ico { display:grid; place-items:center; flex:none; width:2.2em; height:2.2em; margin-right:.8em; border-radius:50%; background:#1d2a6b; color:#fff; }
       .profile-id-ico svg { width:1.2em; height:1.2em; }
       .profile-id-row b { flex:none; width:5.92em; font-size:1.25em; font-weight:800; color:#1f2a4d; white-space:nowrap; }
+      .profile-id-row-designation b { width:7em; }
       .profile-id-row i { flex:none; width:.64em; font-size:1.25em; font-style:normal; font-weight:800; color:#1f2a4d; }
       .profile-id-val { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.25em; font-weight:700; color:#3a3a3a; }
       .profile-id-blood { background:none; }
@@ -484,7 +487,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
             <div className="profile-id-fields">
               {fields.map((row) => {
                 const Icon = FIELD_ICONS[row.icon];
-                return <div className="profile-id-row" key={row.label}>
+                return <div className={`profile-id-row${row.label === "Designation" ? " profile-id-row-designation" : ""}`} key={row.label}>
                   <span className="profile-id-ico"><Icon /></span><b>{row.label}</b><i>:</i><span className="profile-id-val">{row.value}</span>
                 </div>;
               })}
