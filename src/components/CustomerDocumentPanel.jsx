@@ -21,15 +21,15 @@ export default function CustomerDocumentPanel({ app, canDownload, canDownloadQuo
     }
   };
 
-  const labels = { agreement: "Agreement", quotation: "Quotation", invoice: "Invoice" };
+  const labels = { agreement: "Agreement", quotation: "Quotation", invoice: "Invoice", "money-receipt": "Money Receipt" };
   const customerName = app.full_name || app.name || "Customer";
 
   return <section className="mt-6 w-full min-w-0 overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
     <div className="flex min-w-0 flex-col items-start justify-between gap-3 border-b border-navy/10 bg-gradient-to-r from-amber-soft/70 to-white px-4 py-4 sm:flex-row sm:gap-4 sm:px-6 sm:py-5">
-      <div className="flex min-w-0 items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-amber shadow-sm sm:h-12 sm:w-12"><FileText size={22} /></span><div className="min-w-0"><h3 className="text-lg font-extrabold text-navy">Customer Documents</h3><p className="mt-1 text-sm text-muted">Agreement, quotation and invoice are generated from the supplied templates.</p></div></div>
+      <div className="flex min-w-0 items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-amber shadow-sm sm:h-12 sm:w-12"><FileText size={22} /></span><div className="min-w-0"><h3 className="text-lg font-extrabold text-navy">Customer Documents</h3><p className="mt-1 text-sm text-muted">Agreement, quotation, invoice and money receipt are available for download.</p></div></div>
       <span className="max-w-full break-words rounded-xl border border-navy/10 bg-white px-3 py-1.5 text-xs font-semibold text-navy sm:rounded-full">For: {customerName}</span>
     </div>
-    {documentTypes.length > 0 && <div className="grid min-w-0 grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-3">{documentTypes.map((type) => {
+    {documentTypes.length > 0 && <div className="grid min-w-0 grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">{documentTypes.map((type) => {
       const permitted = type === "quotation" ? canDownloadQuotation || canDownload : canDownload;
       return <article key={type} className="min-w-0 rounded-xl border border-navy/10 bg-white p-3 transition hover:border-amber/50 hover:shadow-sm sm:p-4">
         <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-soft text-amber"><FileText size={16} /></span><h4 className="font-bold text-navy">{labels[type] || type}</h4></div>

@@ -339,7 +339,7 @@ export default function ApplicationDetail() {
           app={app}
           canDownload={canDownloadCustomerDocuments}
           canDownloadQuotation={canDownloadCustomerQuotation}
-          documentTypes={["agreement", "quotation", "invoice"]}
+          documentTypes={["agreement", "quotation", "invoice", "money-receipt"]}
         />
       )}
 
