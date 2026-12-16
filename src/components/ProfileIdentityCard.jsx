@@ -35,6 +35,12 @@ const ABOUT_TEXT = [
   "If found, please return this card to the company.",
 ];
 
+const filenamePart = (value, fallback) => String(value || fallback)
+  .normalize("NFKD")
+  .replace(/[^a-zA-Z0-9]+/g, "-")
+  .replace(/^-|-$/g, "")
+  .toLowerCase() || fallback;
+
 const buildFields = (person) => [
   { icon: "phone", label: "Mob", value: person?.phone },
   { icon: "id", label: person?.kind === "Partner" ? "ID" : "EMP ID", value: person?.id },
@@ -272,6 +278,9 @@ export default function ProfileIdentityCard({ person, className = "" }) {
   const [exportError, setExportError] = useState("");
   const canDownload = user?.role === "owner" || isTejashHrEmployee(user);
   const name = person?.name || "Team Member";
+  const safeName = filenamePart(name, "team-member");
+  const safeId = filenamePart(person?.id, "no-id");
+  const downloadFilename = `${safeName}-${safeId}-id-card`;
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "M";
   const fields = buildFields(person);
 
@@ -288,7 +297,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
     const styles = [...section.querySelectorAll("style")].map((style) => style.outerHTML).join("");
     const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => `<link rel="stylesheet" href="${link.href}">`).join("");
     printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${window.location.origin}/"><title>Manyata ID Card</title>${stylesheets}${styles}</head><body class="printing-profile-id">${printRoot.outerHTML}</body></html>`);
+    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${window.location.origin}/"><title>${downloadFilename}</title>${stylesheets}${styles}</head><body class="printing-profile-id">${printRoot.outerHTML}</body></html>`);
     printWindow.document.close();
     const cleanup = () => {
       setPrinting(false);
@@ -317,10 +326,9 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
       const blob = await renderIdentityCards(person, initials, mimeType);
       const url = URL.createObjectURL(blob);
-      const safeName = (person?.name || "team-member").normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "team-member";
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${safeName}-id-card.${format}`;
+      anchor.download = `${downloadFilename}.${format}`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
