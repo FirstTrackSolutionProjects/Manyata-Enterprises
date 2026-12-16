@@ -1,11 +1,49 @@
 import { useState } from "react";
-import { Download, IdCard, MapPin, Phone, Globe, Briefcase } from "lucide-react";
+import { Download, IdCard, Phone, Briefcase, Droplet, Sun, Users, Lightbulb, Target } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { isTejashHrEmployee } from "../utils/employeeRoles";
 import { fetchProfileImageBlob } from "../services/api";
 
-const COMPANY_ADDRESS = "Plot No. 1176, Dagarapada, Turigadia, Khaira, Balasore - 756047, Odisha";
-const COMPANY_PHONE = "+91 7008581300";
+const SIGNATORY = "Uttam Kumar Dalai";
+const NAVY = "#1d2a6b";
+const ORANGE = "#f58b16";
+const INK = "#2b2b2b";
+const LABEL = "#1f2a4d";
+const CW = 360;
+const CH = 500;
+const FONT = "Arial, sans-serif";
+
+const ICONS = {
+  phone: ["M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"],
+  id: ["M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M9 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z", "M5.5 16a3.5 3.5 0 0 1 7 0", "M15 9h4", "M15 13h4"],
+  briefcase: ["M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16", "M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"],
+  drop: ["M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"],
+  sun: ["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M12 2v2", "M12 20v2", "M4.93 4.93l1.41 1.41", "M17.66 17.66l1.41 1.41", "M2 12h2", "M20 12h2", "M6.34 17.66l-1.41 1.41", "M19.07 4.93l-1.41 1.41"],
+  users: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z", "M22 21v-2a4 4 0 0 0-3-3.87", "M16 3.13a4 4 0 0 1 0 7.75"],
+  bulb: ["M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.3 1.5 3.5.7.7 1.3 1.5 1.5 2.5", "M9 18h6", "M10 22h4"],
+  target: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
+};
+const FIELD_ICONS = { phone: Phone, id: IdCard, briefcase: Briefcase };
+const FEATURES = [
+  { icon: Users, key: "users", title: "TEAMWORK", sub: "We Collaborate" },
+  { icon: Lightbulb, key: "bulb", title: "INNOVATION", sub: "We Innovate" },
+  { icon: Target, key: "target", title: "EXCELLENCE", sub: "We Deliver" },
+];
+const ABOUT_TEXT = [
+  "This card is the property of Manyata Enterprises.",
+  "This card is non-transferable and must be surrendered upon request or termination of employment.",
+  "If found, please return this card to the company.",
+];
+
+const buildFields = (person) => [
+  { icon: "phone", label: "Mob", value: person?.phone },
+  { icon: "id", label: person?.kind === "Partner" ? "ID" : "EMP ID", value: person?.id },
+  {
+    icon: "briefcase",
+    label: person?.kind === "Partner" ? "Type" : "Dept",
+    value: [person?.designation, person?.department].filter(Boolean).join(" / ") || person?.kind,
+  },
+].filter((row) => row.value);
 
 const fileToDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -33,17 +71,32 @@ async function loadSafeImage(source, fetchImageBlob = null) {
   }
 }
 
+function drawIcon(ctx, key, cx, cy, size, color, fill = null) {
+  ctx.save();
+  ctx.translate(cx - size / 2, cy - size / 2);
+  ctx.scale(size / 24, size / 24);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ICONS[key].forEach((d) => {
+    const path = new Path2D(d);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+    ctx.stroke(path);
+  });
+  ctx.restore();
+}
+
 async function renderIdentityCards(person, initials, mimeType) {
   const scale = 2;
-  const width = 740;
-  const height = 500;
+  const width = CW * 2 + 20;
   const [logo, portrait] = await Promise.all([
     loadSafeImage(`${window.location.origin}/logo.png`),
     loadSafeImage(person?.photo, fetchProfileImageBlob),
   ]);
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
-  canvas.height = height * scale;
+  canvas.height = CH * scale;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Your browser could not prepare the ID card image.");
   ctx.scale(scale, scale);
@@ -54,106 +107,159 @@ async function renderIdentityCards(person, initials, mimeType) {
     if (fill) { ctx.fillStyle = fill; ctx.fill(); }
     if (stroke) { ctx.lineWidth = lineWidth; ctx.strokeStyle = stroke; ctx.stroke(); }
   };
-  const wrapText = (text, x, y, maxWidth, lineHeight, maxLines = 3) => {
-    const words = String(text || "").split(/\s+/);
-    let line = "";
-    let lineNumber = 0;
-    words.forEach((word) => {
-      const candidate = line ? `${line} ${word}` : word;
-      if (ctx.measureText(candidate).width > maxWidth && line) {
-        ctx.fillText(line, x, y + lineNumber * lineHeight);
-        line = word;
-        lineNumber += 1;
-      } else line = candidate;
-      if (lineNumber === maxLines - 1 && word !== words[words.length - 1]) return;
-    });
-    if (line && lineNumber < maxLines) ctx.fillText(line, x, y + lineNumber * lineHeight);
+  const poly = (points, color) => {
+    ctx.beginPath();
+    points.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
   };
-  const drawBrand = (x, subtitle) => {
-    if (logo) ctx.drawImage(logo, x + 130, 22, 100, 74);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#086ac0";
-    ctx.font = "800 9px Arial, sans-serif";
-    ctx.fillText(subtitle, x + 180, 112);
+  const centerText = (text, cx, y, font, color) => {
+    ctx.font = font; ctx.fillStyle = color; ctx.textAlign = "center";
+    ctx.fillText(text, cx, y);
     ctx.textAlign = "left";
   };
-  const drawCardBase = (x) => {
-    roundedRect(x, 0, 360, 500, 22, "#ffffff", "#0d477f", 2);
+  const ellipsize = (text, maxWidth) => {
+    let value = String(text || "");
+    if (ctx.measureText(value).width <= maxWidth) return value;
+    while (value.length > 1 && ctx.measureText(`${value}…`).width > maxWidth) value = value.slice(0, -1);
+    return `${value}…`;
+  };
+  const wrapLines = (text, maxWidth) => {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = "";
+    words.forEach((word) => {
+      const candidate = line ? `${line} ${word}` : word;
+      if (ctx.measureText(candidate).width > maxWidth && line) { lines.push(line); line = word; } else line = candidate;
+    });
+    if (line) lines.push(line);
+    return lines;
+  };
+
+  const drawBase = (x) => roundedRect(x + 0.5, 0.5, CW - 1, CH - 1, 18, "#ffffff", "#dfe4ec", 1);
+  const drawFoot = (x, top, fill) => {
     ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(x + 1, 1, 358, 498, 21);
-    ctx.clip();
-    ctx.fillStyle = "#0b4d87";
-    ctx.fillRect(x, 0, 360, 18);
-    ctx.fillStyle = "#0a4b82";
-    ctx.fillRect(x, 460, 360, 40);
-    if (x === 0) {
-      ctx.fillStyle = "#0a4b82";
-      ctx.beginPath(); ctx.moveTo(x, 177); ctx.lineTo(x + 84, 207); ctx.lineTo(x, 242); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + 360, 177); ctx.lineTo(x + 276, 207); ctx.lineTo(x + 360, 242); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#f58b16";
-      ctx.beginPath(); ctx.moveTo(x, 176); ctx.lineTo(x + 70, 202); ctx.lineTo(x, 229); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x + 360, 176); ctx.lineTo(x + 290, 202); ctx.lineTo(x + 360, 229); ctx.closePath(); ctx.fill();
-    }
-    ctx.beginPath();
-    ctx.moveTo(x, 460);
-    ctx.quadraticCurveTo(x + 180, 420, x + 360, 460);
-    ctx.lineTo(x + 360, 468);
-    ctx.quadraticCurveTo(x + 180, 430, x, 468);
-    ctx.closePath();
-    ctx.fillStyle = "#f58b16";
-    ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x, 0, CW, CH, 18); ctx.clip();
+    ctx.fillStyle = fill; ctx.fillRect(x, top, CW, CH - top);
+    ctx.beginPath(); ctx.ellipse(x + CW / 2, top, CW / 2, 45, 0, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + CW / 2, top, CW / 2, 45, 0, 0, Math.PI); ctx.lineWidth = 3; ctx.strokeStyle = ORANGE; ctx.stroke();
     ctx.restore();
+  };
+  const drawHeader = (x) => {
+    if (logo) {
+      const ratio = Math.min(160 / logo.width, 68 / logo.height);
+      const w = logo.width * ratio;
+      const h = logo.height * ratio;
+      ctx.drawImage(logo, x + (CW - w) / 2, 10 + (68 - h) / 2, w, h);
+    }
+    centerText("TRANSFORMING ENERGY SOLUTIONS", x + CW / 2, 83, `800 9px ${FONT}`, "#1e3a6b");
+  };
+  const drawRule = (x, y, w) => {
+    ctx.strokeStyle = "#e0a27a"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x + CW / 2 - w / 2, y); ctx.lineTo(x + CW / 2 + w / 2, y); ctx.stroke();
+    ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.arc(x + CW / 2, y, 3, 0, Math.PI * 2); ctx.fill();
   };
 
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-  drawCardBase(0);
-  drawCardBase(380);
+  ctx.fillRect(0, 0, width, CH);
 
-  drawBrand(0, "TRANSFORMING ENERGY SOLUTIONS");
+  /* ---------- FRONT ---------- */
+  drawBase(0);
+  drawFoot(0, 380, NAVY);
+  drawHeader(0);
+  poly([[0, 100], [110, 160], [0, 220]], ORANGE);
+  poly([[0, 117], [110, 160], [0, 203]], NAVY);
+  poly([[CW, 100], [CW - 110, 160], [CW, 220]], ORANGE);
+  poly([[CW, 117], [CW - 110, 160], [CW, 203]], NAVY);
+
+  ctx.beginPath(); ctx.arc(180, 160, 77, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(180, 160, 72, 0, Math.PI * 2); ctx.clip();
   if (portrait) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(180, 190, 55, 0, Math.PI * 2);
-    ctx.clip();
-    const ratio = Math.max(110 / portrait.width, 110 / portrait.height);
-    const cropWidth = 110 / ratio;
-    const cropHeight = 110 / ratio;
-    ctx.drawImage(portrait, (portrait.width - cropWidth) / 2, (portrait.height - cropHeight) / 2, cropWidth, cropHeight, 125, 135, 110, 110);
-    ctx.restore();
+    const side = Math.min(portrait.width, portrait.height);
+    ctx.drawImage(portrait, (portrait.width - side) / 2, (portrait.height - side) / 2, side, side, 108, 88, 144, 144);
   } else {
-    ctx.beginPath(); ctx.arc(180, 190, 55, 0, Math.PI * 2); ctx.fillStyle = "#fff2dc"; ctx.fill();
-    ctx.fillStyle = "#0b356d"; ctx.font = "800 32px Arial"; ctx.textAlign = "center"; ctx.fillText(initials, 180, 201); ctx.textAlign = "left";
+    ctx.fillStyle = "#fff2dc"; ctx.fillRect(108, 88, 144, 144);
+    centerText(initials, 180, 172, `900 40px ${FONT}`, "#0b356d");
   }
-  ctx.beginPath(); ctx.arc(180, 190, 55, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = "#0b4d87"; ctx.stroke();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(180, 160, 70.75, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = "#2b3a63"; ctx.stroke();
+
   const cardName = person?.name || "Team Member";
-  ctx.fillStyle = "#0b356d";
-  ctx.textAlign = "center"; ctx.font = "900 23px Arial, sans-serif"; wrapText(cardName, 180, 278, 326, 25, 2); ctx.strokeStyle = "#c8b99a"; ctx.beginPath(); ctx.moveTo(116, 296); ctx.lineTo(244, 296); ctx.stroke(); ctx.fillStyle = "#f58b16"; ctx.beginPath(); ctx.arc(180, 296, 3, 0, Math.PI * 2); ctx.fill(); ctx.textAlign = "left";
+  let nameSize = 26;
+  ctx.font = `700 ${nameSize}px ${FONT}`;
+  while (nameSize > 16 && ctx.measureText(cardName).width > 316) { nameSize -= 1; ctx.font = `700 ${nameSize}px ${FONT}`; }
+  centerText(cardName, 180, 257, `700 ${nameSize}px ${FONT}`, INK);
+  drawRule(0, 270, 120);
 
-  const fields = [
-    ["ID", person?.id],
-    ["Mobile", person?.phone],
-    [person?.kind === "Partner" ? "Type" : "Dept", [person?.designation, person?.department].filter(Boolean).join(" / ") || person?.kind],
-    ...(person?.bloodGroup ? [["Blood Group", person.bloodGroup]] : []),
-  ].filter(([, value]) => value);
-  let fieldY = 326;
-  fields.forEach(([label, value]) => {
-    ctx.strokeStyle = "#d4d0ca"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(74, fieldY + 11); ctx.lineTo(338, fieldY + 11); ctx.stroke(); ctx.fillStyle = "#0b356d"; ctx.beginPath(); ctx.arc(40, fieldY - 3, 13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "700 8px Arial"; ctx.textAlign = "center"; ctx.fillText(label === "Mobile" ? "TEL" : label === "ID" ? "ID" : label === "Blood Group" ? "B+" : "•", 40, fieldY); ctx.textAlign = "left"; ctx.fillStyle = "#102b55"; ctx.font = "800 13px Arial"; ctx.fillText(label, 61, fieldY); ctx.font = "800 13px Arial"; wrapText(value, 158, fieldY, 180, 15, 1); fieldY += 36;
+  let rowTop = 288;
+  buildFields(person).forEach((row) => {
+    const cy = rowTop + 15;
+    ctx.beginPath(); ctx.arc(49, cy, 13, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
+    drawIcon(ctx, row.icon, 49, cy, 15, "#ffffff");
+    ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
+    ctx.fillText(row.label, 71, cy + 5);
+    ctx.fillText(":", 139, cy + 5);
+    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#3a3a3a";
+    ctx.fillText(ellipsize(row.value, 171), 153, cy + 5);
+    ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(71, rowTop + 30); ctx.lineTo(324, rowTop + 30); ctx.stroke();
+    rowTop += 30;
   });
-  ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.font = "900 10px Arial, sans-serif";
-  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", 180, 485); ctx.textAlign = "left";
+  if (person?.bloodGroup) {
+    const cy = rowTop + 15;
+    drawIcon(ctx, "drop", 49, cy, 20, "#d62828", "#d62828");
+    ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
+    ctx.fillText("Blood Group", 71, cy + 5);
+    const labelWidth = ctx.measureText("Blood Group").width;
+    ctx.fillText(":", 71 + labelWidth + 6, cy + 5);
+    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#3a3a3a";
+    ctx.fillText(String(person.bloodGroup), 71 + labelWidth + 20, cy + 5);
+  }
+  drawIcon(ctx, "sun", 180, 450, 26, "#ffffff");
+  centerText("BUILDING A SUSTAINABLE TOMORROW", 180, 484, `800 9px ${FONT}`, "#ffffff");
 
-  drawBrand(380, "TRANSFORMING ENERGY SOLUTIONS"); roundedRect(455, 123, 210, 32, 16, "#152855"); ctx.fillStyle = "#fff"; ctx.font = "800 12px Arial"; ctx.textAlign = "center"; ctx.fillText("ABOUT CARD", 560, 144);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "#0a67c3"; ctx.font = "700 11px Arial, sans-serif";
-  wrapText("This card is the property of Manyata Enterprises. This card is non-transferable and must be surrendered upon request or termination of employment. If found, please return this card to the company.", 402, 190, 315, 22, 5); ctx.strokeStyle = "#152855"; ctx.beginPath(); ctx.moveTo(412, 318); ctx.lineTo(708, 318); ctx.stroke(); roundedRect(445, 330, 230, 32, 16, "#152855");
-  ctx.fillStyle = "#ffffff"; ctx.font = "900 11px Arial, sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("AUTHORIZED SIGNATURE", 560, 351); ctx.fillStyle = "#111827"; ctx.font = 'italic 28px "Brush Script MT", "Segoe Script", cursive'; ctx.fillText("Uttam Kumar Dalai", 560, 405); ctx.fillStyle = "#172033"; ctx.font = "600 10px Arial"; ctx.fillText("(Authorized Signatory)", 560, 427);
-  ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "700 10px Arial, sans-serif";
-  ctx.font = "700 8px Arial, sans-serif";
-  wrapText(COMPANY_ADDRESS, 402, 473, 310, 10, 2); ctx.fillText("www.manyataenterprises.com  |  +91 7008581300", 402, 495);
-  ctx.textAlign = "left";
+  /* ---------- BACK ---------- */
+  const bx = CW + 20;
+  const gradient = ctx.createLinearGradient(bx, 360, bx + CW, CH);
+  gradient.addColorStop(0, "#1b2c6f");
+  gradient.addColorStop(1, "#4a3a96");
+  drawBase(bx);
+  drawFoot(bx, 360, gradient);
+  drawHeader(bx);
+  drawRule(bx, 104, 170);
+  roundedRect(bx + 100, 122, 160, 28, 14, "#2b3a7c");
+  centerText("ABOUT CARD", bx + 180, 141, `800 14px ${FONT}`, "#ffffff");
+
+  ctx.font = `600 13.5px ${FONT}`; ctx.fillStyle = "#2c3e6b";
+  let textY = 166;
+  ABOUT_TEXT.forEach((paragraph) => {
+    wrapLines(paragraph, 288).forEach((line) => { ctx.fillText(line, bx + 36, textY); textY += 19.6; });
+    textY += 4;
+  });
+  ctx.strokeStyle = "#1f3a6b"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(bx + 36, 280); ctx.lineTo(bx + 324, 280); ctx.stroke();
+  roundedRect(bx + 85, 296, 190, 28, 14, "#2b3a7c");
+  centerText("AUTHORIZED SIGNATURE", bx + 180, 314, `800 12.5px ${FONT}`, "#ffffff");
+  centerText(SIGNATORY, bx + 180, 351, 'italic 26px "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive', "#111827");
+  centerText("(Authorized Signatory)", bx + 180, 372, `600 12px ${FONT}`, "#172033");
+
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(bx, 0, CW, CH, 18); ctx.clip();
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, 464, CW, 36);
+  ctx.restore();
+  centerText("THANK YOU FOR BEING A PART OF MANYATA FAMILY", bx + 180, 485, `700 10px ${FONT}`, LABEL);
+  FEATURES.forEach((feature, index) => {
+    const cx = bx + 60 + index * 120;
+    drawIcon(ctx, feature.key, cx, 423, 22, "#ffffff");
+    centerText(feature.title, cx, 447, `800 11px ${FONT}`, "#ffffff");
+    centerText(feature.sub, cx, 459, `600 9px ${FONT}`, "#c9d6ff");
+    if (index) {
+      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bx + index * 120, 414); ctx.lineTo(bx + index * 120, 460); ctx.stroke();
+    }
+  });
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
   if (!blob) throw new Error("Could not create the ID card image.");
@@ -167,6 +273,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
   const canDownload = user?.role === "owner" || isTejashHrEmployee(user);
   const name = person?.name || "Team Member";
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "M";
+  const fields = buildFields(person);
 
   const downloadCard = (event) => {
     setExportError("");
@@ -226,101 +333,132 @@ export default function ProfileIdentityCard({ person, className = "" }) {
   return <section className={`profile-id-section rounded-2xl border border-navy/10 bg-white p-4 shadow-sm sm:p-5 ${className}`}>
     <style>{`
       .profile-id-pair { display:grid; max-width:760px; margin:0 auto; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
-      .profile-id-card { position:relative; aspect-ratio:.72; min-height:0; overflow:hidden; border:2px solid #0d477f; border-radius:22px; background:#fff; box-shadow:0 8px 22px rgba(12,47,86,.12); color:#102b55; }
-      .profile-id-front:before,.profile-id-back:before { content:""; position:absolute; inset:0 0 auto; height:18px; background:linear-gradient(90deg,#0b4d87,#0872bd); }
-      .profile-id-front:after,.profile-id-back:after { content:""; position:absolute; left:-8%; right:-8%; bottom:-40px; height:82px; border-radius:50% 50% 0 0; border-top:10px solid #f58b16; background:#0a4b82; }
-      .profile-id-content { position:relative; z-index:1; padding:26px 20px 44px; }
-      .profile-id-brand { display:flex; align-items:center; justify-content:center; gap:12px; color:#0b356d; text-align:left; }
-      .profile-id-brand img { width:42px; height:42px; object-fit:contain; }
-      .profile-id-brand strong { display:block; font-size:19px; line-height:1; letter-spacing:.04em; }
-      .profile-id-brand small { display:block; margin-top:5px; color:#086ac0; font-size:9px; font-weight:800; letter-spacing:.08em; }
-      .profile-id-person { display:flex; align-items:center; gap:14px; margin-top:16px; }
-      .profile-id-photo { display:grid; width:78px; height:78px; flex:0 0 78px; place-items:center; overflow:hidden; border:3px solid #0b4d87; border-radius:50%; background:#fff2dc; color:#0b356d; font-size:25px; font-weight:900; }
+      .profile-id-cell { container-type:inline-size; min-width:0; }
+      .profile-id-card { position:relative; box-sizing:border-box; width:100%; aspect-ratio:.72; overflow:hidden; border:.1em solid #dfe4ec; border-radius:1.8em; background:#fff; box-shadow:0 8px 22px rgba(12,47,86,.12); color:#102b55; font-family:Arial,Helvetica,sans-serif; font-size:calc(100cqw / 36); }
+      .profile-id-card > * { position:absolute; margin:0; }
+
+      /* shared pieces */
+      .profile-id-foot { left:0; right:0; bottom:0; top:38em; background:#1d2a6b; }
+      .profile-id-back .profile-id-foot { top:36em; background:linear-gradient(110deg,#1b2c6f,#4a3a96); }
+      .profile-id-foot:before { content:""; position:absolute; left:0; width:100%; top:-4.5em; height:9em; box-sizing:border-box; border-radius:50%; background:#fff; border-bottom:.3em solid #f58b16; }
+      .profile-id-logo { top:1em; left:50%; width:16em; height:6.8em; margin-left:-8em !important; object-fit:contain; }
+      .profile-id-tag { top:7.4em; left:0; right:0; height:1.2em; line-height:1.2em; text-align:center; }
+      .profile-id-tag span { font-size:.9em; font-weight:800; color:#1e3a6b; }
+      .profile-id-rule { top:27em; left:50%; width:12em; margin-left:-6em !important; height:.1em; background:#e0a27a; }
+      .profile-id-rule:after { content:""; position:absolute; left:50%; top:50%; width:.6em; height:.6em; margin:-.3em 0 0 -.3em; border-radius:50%; background:#f58b16; }
+      .profile-id-rule-back { top:10.4em; width:17em; margin-left:-8.5em !important; }
+
+      /* front */
+      .profile-id-sw { top:10em; width:11em; height:12em; background:#f58b16; }
+      .profile-id-sw:after { content:""; position:absolute; inset:0; background:#1d2a6b; }
+      .profile-id-sw-l { left:0; clip-path:polygon(0 0,100% 50%,0 100%); }
+      .profile-id-sw-l:after { clip-path:polygon(0 14%,100% 50%,0 86%); }
+      .profile-id-sw-r { right:0; clip-path:polygon(100% 0,0 50%,100% 100%); }
+      .profile-id-sw-r:after { clip-path:polygon(100% 14%,0 50%,100% 86%); }
+      .profile-id-photo { top:8.8em; left:50%; width:14.4em; height:14.4em; margin-left:-7.2em !important; box-sizing:border-box; display:grid; place-items:center; overflow:hidden; border:.25em solid #2b3a63; border-radius:50%; background:#fff2dc; box-shadow:0 0 0 .5em #fff; color:#0b356d; }
       .profile-id-photo img { width:100%; height:100%; object-fit:cover; }
-      .profile-id-name { overflow-wrap:anywhere; color:#0b356d; font-size:20px; font-weight:900; line-height:1.1; text-transform:uppercase; }
-      .profile-id-role { margin-top:5px; color:#0a67b7; font-size:11px; font-weight:800; text-transform:uppercase; }
-      .profile-id-fields { display:grid; gap:6px; margin-top:14px; }
-      .profile-id-field { display:flex; align-items:center; gap:8px; border-bottom:1px solid #b7d6ef; padding-bottom:5px; font-size:11px; }
-      .profile-id-field b { color:#086ac0; }
-      .profile-id-field span { overflow-wrap:anywhere; font-weight:800; }
-      .profile-id-slogan { position:absolute; z-index:2; right:12px; bottom:10px; left:12px; color:white; text-align:center; font-size:10px; font-weight:900; letter-spacing:.04em; }
-      .profile-id-back .profile-id-content { padding:30px 22px 46px; }
-      .profile-id-about { margin:18px 0 12px; color:#0a67c3; font-size:11px; font-weight:700; line-height:1.5; }
-      .profile-id-about-label { width:max-content; margin:10px auto 0; border-radius:999px; background:#152855; padding:6px 18px; color:#fff; text-align:center; font-size:11px; font-weight:900; }
-      .profile-id-signature-label { border-radius:999px; background:#0b4d87; padding:6px 12px; color:#fff; text-align:center; font-size:11px; font-weight:900; letter-spacing:.05em; }
-      .profile-id-signature { display:table; position:relative; margin:8px auto 2px; border-bottom:2px solid #172033; padding:0 14px 2px; color:#111827; text-align:center; font-family:"Segoe Script","Brush Script MT",cursive; font-size:30px; font-style:italic; line-height:1.1; }
-      .profile-id-signatory { color:#172033; text-align:center; font-size:10px; font-weight:600; }
-      .profile-id-address { display:grid; gap:5px; margin-top:12px; color:white; font-size:10px; font-weight:700; line-height:1.35; }
-      .profile-id-address div { display:flex; gap:8px; }
-      .profile-id-front .profile-id-content { padding:24px 20px 44px; }
-      .profile-id-front { background:linear-gradient(155deg,transparent 0 36%,#f58b16 36% 39%,#0a4b82 39% 50%,transparent 50%) left center/50% 100% no-repeat,linear-gradient(205deg,transparent 0 36%,#f58b16 36% 39%,#0a4b82 39% 50%,transparent 50%) right center/50% 100% no-repeat,#fff; }
-      .profile-id-front .profile-id-brand,.profile-id-back .profile-id-brand { flex-direction:column; gap:0; text-align:center; }
-      .profile-id-front .profile-id-brand img,.profile-id-back .profile-id-brand img { width:100px; height:74px; }
-      .profile-id-front .profile-id-brand strong,.profile-id-back .profile-id-brand strong { display:none; }
-      .profile-id-front .profile-id-brand small,.profile-id-back .profile-id-brand small { color:#364963; font-size:9px; letter-spacing:0; }
-      .profile-id-front .profile-id-person { justify-content:center; margin:12px 0 4px; }
-      .profile-id-front .profile-id-photo { width:110px; height:110px; flex-basis:110px; border-width:3px; background:#f7f7f7; }
-      .profile-id-front .profile-id-name { margin-top:6px; text-align:center; font-size:23px; text-transform:none; }
-      .profile-id-front .profile-id-role { margin-top:4px; text-align:center; color:#152855; font-size:10px; }
-      .profile-id-front .profile-id-fields { gap:5px; margin-top:14px; }
-      .profile-id-front .profile-id-field { gap:8px; border-color:#d4d0ca; padding-bottom:4px; font-size:12px; }
-      .profile-id-front .profile-id-field b { min-width:76px; color:#102b55; }
-      .profile-id-front .profile-id-field svg { color:#fff; background:#0b356d; border-radius:50%; padding:3px; width:22px; height:22px; }
-      .profile-id-back .profile-id-content { padding:24px 22px 46px; }
-      .profile-id-back .profile-id-about { margin:14px 0; line-height:1.6; }
-      .profile-id-back .profile-id-signature-label { margin:0 8px; border-radius:999px; background:#152855; }
-      .profile-id-back .profile-id-signature { margin-top:14px; }
-      .profile-id-back .profile-id-address { margin-top:14px; }
-      @media (max-width: 760px) { .profile-id-pair { grid-template-columns:1fr; } .profile-id-card { width:min(100%,360px); margin:0 auto; } }
+      .profile-id-photo span { font-size:4em; font-weight:900; }
+      .profile-id-name { top:23.2em; left:2em; right:2em; height:3.2em; line-height:3.2em; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .profile-id-name span { font-size:2.6em; font-weight:700; color:#2b2b2b; }
+      .profile-id-fields { left:3.6em; right:3.6em; top:28.8em; }
+      .profile-id-row { display:flex; align-items:center; height:3em; background:linear-gradient(#cfd3da,#cfd3da) bottom right / calc(100% - 3.5em) .1em no-repeat; }
+      .profile-id-ico { display:grid; place-items:center; flex:none; width:2.6em; height:2.6em; margin-right:.9em; border-radius:50%; background:#1d2a6b; color:#fff; }
+      .profile-id-ico svg { width:1.4em; height:1.4em; }
+      .profile-id-row b { flex:none; width:4.5333em; font-size:1.5em; font-weight:800; color:#1f2a4d; }
+      .profile-id-row i { flex:none; width:.9333em; font-size:1.5em; font-style:normal; font-weight:800; color:#1f2a4d; }
+      .profile-id-val { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.4em; font-weight:700; color:#3a3a3a; }
+      .profile-id-blood { background:none; }
+      .profile-id-blood .profile-id-ico { background:none; }
+      .profile-id-blood .profile-id-ico svg { width:2em; height:2em; color:#d62828; fill:#d62828; }
+      .profile-id-blood b { width:auto; }
+      .profile-id-blood i { width:auto; padding:0 .4em; }
+      .profile-id-sun { top:43.7em; left:50%; width:2.6em; height:2.6em; margin-left:-1.3em !important; color:#fff; }
+      .profile-id-slogan { bottom:1.2em; left:0; right:0; height:1.4em; line-height:1.4em; text-align:center; }
+      .profile-id-slogan span { font-size:.9em; font-weight:800; color:#fff; }
+
+      /* back */
+      .profile-id-pill { left:50%; width:16em; margin-left:-8em !important; height:2.8em; line-height:2.8em; border-radius:999px; background:#2b3a7c; color:#fff; text-align:center; }
+      .profile-id-pill span { font-size:1.4em; font-weight:800; }
+      .profile-id-pill-about { top:12.2em; }
+      .profile-id-pill-sign { top:29.6em; width:19em; margin-left:-9.5em !important; }
+      .profile-id-pill-sign span { font-size:1.25em; }
+      .profile-id-about { top:15.2em; left:3.6em; right:3.6em; }
+      .profile-id-about p { margin:0 0 .4em; font-size:1.35em; line-height:1.45; font-weight:600; color:#2c3e6b; }
+      .profile-id-hr { top:28em; left:3.6em; right:3.6em; height:.1em; background:#1f3a6b; }
+      .profile-id-sig { top:32em; left:0; right:0; height:4.2em; line-height:4.2em; text-align:center; }
+      .profile-id-sig span { font-family:"Brush Script MT","Segoe Script","Lucida Handwriting",cursive; font-size:2.6em; font-style:italic; color:#111827; white-space:nowrap; }
+      .profile-id-signatory { top:36em; left:0; right:0; height:1.6em; line-height:1.6em; text-align:center; }
+      .profile-id-signatory span { font-size:1.2em; font-weight:600; color:#172033; }
+      .profile-id-feats { left:0; right:0; top:41.2em; height:5em; display:grid; grid-template-columns:repeat(3,1fr); }
+      .profile-id-feat { display:flex; flex-direction:column; align-items:center; color:#fff; }
+      .profile-id-feat + .profile-id-feat { border-left:.1em solid rgba(255,255,255,.35); }
+      .profile-id-feat svg { width:2.2em; height:2.2em; }
+      .profile-id-feat b { margin-top:.3em; font-size:1.1em; font-weight:800; line-height:1.2; }
+      .profile-id-feat small { font-size:.9em; font-weight:600; color:#c9d6ff; }
+      .profile-id-thank { left:0; right:0; bottom:0; height:3.6em; line-height:3.6em; background:#fff; text-align:center; font-weight:700; color:#1f2a4d; }
+
+      @media (max-width: 760px) { .profile-id-pair { grid-template-columns:1fr; } .profile-id-cell { width:min(100%,360px); margin:0 auto; } }
       @media print {
         body.printing-profile-id * { visibility:hidden !important; }
-        body.printing-profile-id .profile-id-print-root, body.printing-profile-id .profile-id-print-root * { visibility:visible !important; }
-        body.printing-profile-id .profile-id-print-root { position:fixed !important; inset:0 auto auto 50% !important; z-index:999999 !important; width:112mm !important; padding:0 !important; transform:translateX(-50%) !important; background:white !important; }
+        body.printing-profile-id .profile-id-print-root, body.printing-profile-id .profile-id-print-root * { visibility:visible !important; print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important; }
+        body.printing-profile-id .profile-id-print-root { position:fixed !important; inset:0 auto auto 50% !important; z-index:999999 !important; width:124mm !important; padding:0 !important; transform:translateX(-50%) !important; background:white !important; }
         body.printing-profile-id .profile-id-section { border:0 !important; box-shadow:none !important; }
-        body.printing-profile-id .profile-id-pair { width:112mm !important; grid-template-columns:54mm 54mm !important; gap:4mm !important; }
-        body.printing-profile-id .profile-id-card { width:54mm !important; height:86mm !important; min-height:86mm !important; aspect-ratio:auto !important; border-radius:4mm !important; box-shadow:none !important; print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important; }
-        body.printing-profile-id .profile-id-content { padding:4mm 3mm 10mm !important; }
-        body.printing-profile-id .profile-id-brand strong { font-size:12pt !important; }
-        body.printing-profile-id .profile-id-person { margin-top:4mm !important; }
-        body.printing-profile-id .profile-id-photo { width:20mm !important; height:20mm !important; flex-basis:20mm !important; }
-        body.printing-profile-id .profile-id-name { font-size:12pt !important; }
-        body.printing-profile-id .profile-id-field { font-size:7pt !important; }
-        body.printing-profile-id .profile-id-about,.profile-id-address { font-size:7pt !important; }
-        body.printing-profile-id .profile-id-signature { font-size:17pt !important; }
-        body.printing-profile-id .profile-id-download { display:none !important; }
+        body.printing-profile-id .profile-id-pair { width:124mm !important; max-width:none !important; grid-template-columns:60mm 60mm !important; gap:4mm !important; }
+        body.printing-profile-id .profile-id-card { box-shadow:none !important; }
+        body.printing-profile-id .profile-id-head, body.printing-profile-id .profile-id-download { display:none !important; }
         @page { size:A4 portrait; margin:12mm; }
       }
     `}</style>
     <div className="profile-id-print-root">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 className="font-bold text-navy">Manyata ID Card</h3><p className="text-xs text-muted">Front and back Â· ID: {person?.id || "â€”"}</p></div>
+      <div className="profile-id-head mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="font-bold text-navy">Manyata ID Card</h3><p className="text-xs text-muted">Front and back · ID: {person?.id || "—"}</p></div>
         {canDownload && <div className="profile-id-download flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button><button type="button" onClick={() => downloadImage("jpg")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>JPG</button><button type="button" onClick={downloadCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>PDF</button></div>}
       </div>
       {exportError && <p role="alert" className="mb-3 text-xs font-semibold text-red-700">{exportError}</p>}
       <div className="profile-id-pair">
-        <article className="profile-id-card profile-id-front">
-          <div className="profile-id-content">
-            <div className="profile-id-brand"><img src="/logo.png" alt="Manyata Enterprises"/><span><strong>MANYATA</strong><small>TRANSFORMING ENERGY SOLUTIONS</small></span></div>
-            <div className="profile-id-person"><div className="profile-id-photo">{person?.photo ? <img src={person.photo} alt={`${name} ID photo`} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : initials}</div></div><div className="profile-id-name">{name}</div><div className="profile-id-role">{person?.kind || "Employee"}</div>
+        <div className="profile-id-cell">
+          <article className="profile-id-card profile-id-front">
+            <div className="profile-id-foot" />
+            <span className="profile-id-sw profile-id-sw-l" />
+            <span className="profile-id-sw profile-id-sw-r" />
+            <img className="profile-id-logo" src="/logo.png" alt="Manyata Enterprises" />
+            <div className="profile-id-tag"><span>TRANSFORMING ENERGY SOLUTIONS</span></div>
+            <div className="profile-id-photo">{person?.photo ? <img src={person.photo} alt={`${name} ID photo`} onError={(event) => { event.currentTarget.style.display = "none"; }} /> : <span>{initials}</span>}</div>
+            <div className="profile-id-name"><span>{name}</span></div>
+            <div className="profile-id-rule" />
             <div className="profile-id-fields">
-              <div className="profile-id-field"><IdCard size={14}/><b>ID</b><span>{person?.id || "â€”"}</span></div>
-              {person?.phone && <div className="profile-id-field"><Phone size={14}/><b>Mobile</b><span>{person.phone}</span></div>}
-              {(person?.designation || person?.department) && <div className="profile-id-field"><Briefcase size={14}/><b>{person?.kind === "Partner" ? "Type" : "Dept"}</b><span>{[person.designation, person.department].filter(Boolean).join(" · ")}</span></div>}
-              {person?.bloodGroup && <div className="profile-id-field"><span>🩸</span><b>Blood Group</b><span>{person.bloodGroup}</span></div>}
+              {fields.map((row) => {
+                const Icon = FIELD_ICONS[row.icon];
+                return <div className="profile-id-row" key={row.label}>
+                  <span className="profile-id-ico"><Icon /></span><b>{row.label}</b><i>:</i><span className="profile-id-val">{row.value}</span>
+                </div>;
+              })}
+              {person?.bloodGroup && <div className="profile-id-row profile-id-blood">
+                <span className="profile-id-ico"><Droplet /></span><b>Blood Group</b><i>:</i><span className="profile-id-val">{person.bloodGroup}</span>
+              </div>}
             </div>
-          </div>
-          <div className="profile-id-slogan">BUILDING A SUSTAINABLE TOMORROW</div>
-        </article>
-        <article className="profile-id-card profile-id-back">
-          <div className="profile-id-content">
-            <div className="profile-id-brand"><img src="/logo.png" alt="Manyata Enterprises"/><span><strong>MANYATA</strong><small>TRANSFORMING ENERGY SOLUTIONS</small></span></div><div className="profile-id-about-label">ABOUT CARD</div>
-            <p className="profile-id-about">This card is the property of Manyata Enterprises. It is non-transferable and must be surrendered upon request or termination. If found, please return it to the address below.</p>
-            <div className="profile-id-signature-label">AUTHORIZED SIGNATURE</div>
-            <div className="profile-id-signature">Uttam Kumar Dalai</div>
-            <div className="profile-id-signatory">(Authorized Signatory)</div>
-            <div className="profile-id-address"><div><MapPin size={14}/><span>{COMPANY_ADDRESS}</span></div><div><Globe size={14}/><span>www.manyataenterprises.com</span></div><div><Phone size={14}/><span>{COMPANY_PHONE}</span></div></div>
-          </div>
-        </article>
+            <Sun className="profile-id-sun" />
+            <div className="profile-id-slogan"><span>BUILDING A SUSTAINABLE TOMORROW</span></div>
+          </article>
+        </div>
+        <div className="profile-id-cell">
+          <article className="profile-id-card profile-id-back">
+            <div className="profile-id-foot" />
+            <img className="profile-id-logo" src="/logo.png" alt="Manyata Enterprises" />
+            <div className="profile-id-tag"><span>TRANSFORMING ENERGY SOLUTIONS</span></div>
+            <div className="profile-id-rule profile-id-rule-back" />
+            <div className="profile-id-pill profile-id-pill-about"><span>ABOUT CARD</span></div>
+            <div className="profile-id-about">{ABOUT_TEXT.map((line) => <p key={line}>{line}</p>)}</div>
+            <div className="profile-id-hr" />
+            <div className="profile-id-pill profile-id-pill-sign"><span>AUTHORIZED SIGNATURE</span></div>
+            <div className="profile-id-sig"><span>{SIGNATORY}</span></div>
+            <div className="profile-id-signatory"><span>(Authorized Signatory)</span></div>
+            <div className="profile-id-feats">
+              {FEATURES.map(({ icon: Icon, title, sub }) => <div className="profile-id-feat" key={title}><Icon /><b>{title}</b><small>{sub}</small></div>)}
+            </div>
+            <div className="profile-id-thank"><span>THANK YOU FOR BEING A PART OF MANYATA FAMILY</span></div>
+          </article>
+        </div>
       </div>
     </div>
   </section>;
