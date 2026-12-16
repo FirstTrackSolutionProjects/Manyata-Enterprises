@@ -206,29 +206,29 @@ async function renderIdentityCards(person, initials, mimeType) {
   centerText(cardName, 180, 257, `700 ${nameSize}px ${FONT}`, INK);
   drawRule(0, 270, 120);
 
-  let rowTop = 278;
+  let rowTop = 276;
   buildFields(person).forEach((row) => {
-    const cy = rowTop + 12;
-    ctx.beginPath(); ctx.arc(49, cy, 13, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
-    drawIcon(ctx, row.icon, 49, cy, 15, "#ffffff");
-    ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
-    ctx.fillText(row.label, 71, cy + 5);
-    ctx.fillText(":", 139, cy + 5);
-    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#3a3a3a";
-    ctx.fillText(ellipsize(row.value, 171), 153, cy + 5);
+    const cy = rowTop + 13;
+    ctx.beginPath(); ctx.arc(47, cy, 11, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
+    drawIcon(ctx, row.icon, 47, cy, 12, "#ffffff");
+    ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
+    ctx.fillText(row.label, 66, cy + 4.5);
+    ctx.fillText(":", 140, cy + 4.5);
+    ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = "#3a3a3a";
+    ctx.fillText(ellipsize(row.value, 176), 148, cy + 4.5);
     ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(71, rowTop + 24); ctx.lineTo(324, rowTop + 24); ctx.stroke();
-    rowTop += 24;
+    ctx.beginPath(); ctx.moveTo(66, rowTop + 26); ctx.lineTo(324, rowTop + 26); ctx.stroke();
+    rowTop += 26;
   });
   if (person?.bloodGroup) {
-    const cy = rowTop + 12;
-    drawIcon(ctx, "drop", 49, cy, 20, "#d62828", "#d62828");
-    ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
-    ctx.fillText("Blood Group", 71, cy + 5);
+    const cy = rowTop + 13;
+    drawIcon(ctx, "drop", 47, cy, 18, "#d62828", "#d62828");
+    ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
+    ctx.fillText("Blood Group", 66, cy + 4.5);
     const labelWidth = ctx.measureText("Blood Group").width;
-    ctx.fillText(":", 71 + labelWidth + 6, cy + 5);
-    ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#3a3a3a";
-    ctx.fillText(String(person.bloodGroup), 71 + labelWidth + 20, cy + 5);
+    ctx.fillText(":", 66 + labelWidth + 5, cy + 4.5);
+    ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = "#3a3a3a";
+    ctx.fillText(String(person.bloodGroup), 66 + labelWidth + 16, cy + 4.5);
   }
   drawIcon(ctx, "sun", 180, 450, 26, "#ffffff");
   centerText("BUILDING A SUSTAINABLE TOMORROW", 180, 484, `800 9px ${FONT}`, "#ffffff");
@@ -245,10 +245,10 @@ async function renderIdentityCards(person, initials, mimeType) {
   roundedRect(bx + 100, 122, 160, 28, 14, "#2b3a7c");
   centerText("ABOUT CARD", bx + 180, 141, `800 14px ${FONT}`, "#ffffff");
 
-  ctx.font = `600 13.5px ${FONT}`; ctx.fillStyle = "#2c3e6b";
+  ctx.font = `600 11px ${FONT}`; ctx.fillStyle = "#2c3e6b";
   let textY = 166;
   ABOUT_TEXT.forEach((paragraph) => {
-    wrapLines(paragraph, 288).forEach((line) => { ctx.fillText(line, bx + 36, textY); textY += 19.6; });
+    wrapLines(paragraph, 300).forEach((line) => { ctx.fillText(line, bx + 30, textY); textY += 16; });
     textY += 4;
   });
   ctx.strokeStyle = "#1f3a6b"; ctx.lineWidth = 1;
@@ -383,16 +383,16 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-photo span { font-size:4em; font-weight:900; }
       .profile-id-name { top:23.2em; left:2em; right:2em; height:3.2em; line-height:3.2em; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .profile-id-name span { font-size:2.6em; font-weight:700; color:#2b2b2b; }
-      .profile-id-fields { left:3.6em; right:3.6em; top:27em; }
-      .profile-id-row { display:flex; align-items:center; height:2.5em; background:linear-gradient(#cfd3da,#cfd3da) bottom right / calc(100% - 3.5em) .1em no-repeat; }
-      .profile-id-ico { display:grid; place-items:center; flex:none; width:2.6em; height:2.6em; margin-right:.9em; border-radius:50%; background:#1d2a6b; color:#fff; }
-      .profile-id-ico svg { width:1.4em; height:1.4em; }
-      .profile-id-row b { flex:none; width:4.5333em; font-size:1.5em; font-weight:800; color:#1f2a4d; }
-      .profile-id-row i { flex:none; width:.9333em; font-size:1.5em; font-style:normal; font-weight:800; color:#1f2a4d; }
-      .profile-id-val { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.4em; font-weight:700; color:#3a3a3a; }
+      .profile-id-fields { left:3.6em; right:3.6em; top:27.6em; }
+      .profile-id-row { display:flex; align-items:center; height:2.6em; background:linear-gradient(#cfd3da,#cfd3da) bottom right / calc(100% - 3em) .1em no-repeat; }
+      .profile-id-ico { display:grid; place-items:center; flex:none; width:2.2em; height:2.2em; margin-right:.8em; border-radius:50%; background:#1d2a6b; color:#fff; }
+      .profile-id-ico svg { width:1.2em; height:1.2em; }
+      .profile-id-row b { flex:none; width:5.92em; font-size:1.25em; font-weight:800; color:#1f2a4d; white-space:nowrap; }
+      .profile-id-row i { flex:none; width:.64em; font-size:1.25em; font-style:normal; font-weight:800; color:#1f2a4d; }
+      .profile-id-val { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.25em; font-weight:700; color:#3a3a3a; }
       .profile-id-blood { background:none; }
       .profile-id-blood .profile-id-ico { background:none; }
-      .profile-id-blood .profile-id-ico svg { width:2em; height:2em; color:#d62828; fill:#d62828; }
+      .profile-id-blood .profile-id-ico svg { width:1.8em; height:1.8em; color:#d62828; fill:#d62828; }
       .profile-id-blood b { width:auto; }
       .profile-id-blood i { width:auto; padding:0 .4em; }
       .profile-id-sun { top:43.7em; left:50%; width:2.6em; height:2.6em; margin-left:-1.3em !important; color:#fff; }
@@ -405,8 +405,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-pill-about { top:12.2em; }
       .profile-id-pill-sign { top:29.6em; width:19em; margin-left:-9.5em !important; }
       .profile-id-pill-sign span { font-size:1.25em; }
-      .profile-id-about { top:15.2em; left:3.6em; right:3.6em; }
-      .profile-id-about p { margin:0 0 .4em; font-size:1.35em; line-height:1.45; font-weight:600; color:#2c3e6b; }
+      .profile-id-about { top:15.2em; left:3em; right:3em; }
+      .profile-id-about p { margin:0 0 .4em; font-size:1.1em; line-height:1.45; font-weight:600; color:#2c3e6b; }
       .profile-id-hr { top:28em; left:3.6em; right:3.6em; height:.1em; background:#1f3a6b; }
       .profile-id-sig { top:32em; left:0; right:0; height:4.2em; line-height:4.2em; text-align:center; }
       .profile-id-sig span { font-family:"Brush Script MT","Segoe Script","Lucida Handwriting",cursive; font-size:2.6em; font-style:italic; color:#111827; white-space:nowrap; }
