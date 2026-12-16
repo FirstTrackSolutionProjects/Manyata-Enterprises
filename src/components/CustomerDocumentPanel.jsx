@@ -6,13 +6,14 @@ export default function CustomerDocumentPanel({ app, canDownload, canDownloadQuo
   const [downloading, setDownloading] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [moneyReceiptAmount, setMoneyReceiptAmount] = useState("22000");
 
   const download = async (type, format) => {
     setDownloading(`${type}-${format}`);
     setError("");
     setMessage("");
     try {
-      await downloadCustomerDocument(app.id, type, format, app.full_name || app.name);
+      await downloadCustomerDocument(app.id, type, format, app.full_name || app.name, type === "money-receipt" ? moneyReceiptAmount : undefined);
       setMessage(`${type[0].toUpperCase()}${type.slice(1)} ${format.toUpperCase()} downloaded.`);
     } catch (err) {
       setError(err.message);
@@ -33,6 +34,10 @@ export default function CustomerDocumentPanel({ app, canDownload, canDownloadQuo
       const permitted = type === "quotation" ? canDownloadQuotation || canDownload : canDownload;
       return <article key={type} className="min-w-0 rounded-xl border border-navy/10 bg-white p-3 transition hover:border-amber/50 hover:shadow-sm sm:p-4">
         <div className="mb-4 flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-soft text-amber"><FileText size={16} /></span><h4 className="font-bold text-navy">{labels[type] || type}</h4></div>
+        {type === "money-receipt" && <label className="mb-3 block text-xs font-semibold text-muted">Receipt amount (₹)
+          <input type="number" min="1" step="1" value={moneyReceiptAmount} onChange={(event) => setMoneyReceiptAmount(event.target.value)} className="mt-1 w-full rounded-lg border border-navy/15 bg-offwhite px-3 py-2.5 text-sm font-bold text-navy outline-none focus:border-amber" />
+          <span className="mt-1 block text-[11px] font-normal">Default ₹22,000; change this for a custom receipt amount.</span>
+        </label>}
         <div className="grid grid-cols-2 gap-2">{[["pdf", "PDF"], ["docx", "Word"]].map(([format, label]) => <button key={format} type="button" disabled={Boolean(downloading) || !permitted} onClick={() => download(type, format)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-navy/10 bg-offwhite px-3 py-2.5 text-xs font-bold text-navy hover:border-amber hover:bg-amber-soft disabled:cursor-not-allowed disabled:opacity-50"><Download size={14} />{downloading === `${type}-${format}` ? "Preparing…" : label}</button>)}</div>
         <p className="mt-3 truncate text-[11px] text-muted" title={`${customerName}-${type}`} >{customerName} · {labels[type] || type}</p>
       </article>;

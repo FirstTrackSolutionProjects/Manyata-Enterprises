@@ -309,8 +309,9 @@ export const downloadApplicationPdf = (id) => {
   window.open(`${API_URL}/applications/${id}/pdf`, "_blank");
 };
 
-export const downloadCustomerDocument = async (id, type, format, customerName = "Customer") => {
-  const response = await fetch(`${API_URL}/applications/${id}/customer-documents/${type}/${format}`, { credentials: "include" });
+export const downloadCustomerDocument = async (id, type, format, customerName = "Customer", amount = undefined) => {
+  const query = amount === undefined ? "" : `?amount=${encodeURIComponent(amount)}`;
+  const response = await fetch(`${API_URL}/applications/${id}/customer-documents/${type}/${format}${query}`, { credentials: "include" });
   if (!response.ok) {
     let message = "Could not download the customer document.";
     try { const body = await response.json(); message = body.message || message; } catch { /* keep default */ }
