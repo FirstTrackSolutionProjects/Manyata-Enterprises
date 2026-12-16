@@ -38,6 +38,14 @@ const filenamePart = (value, fallback) => String(value || fallback)
   .replace(/^-|-$/g, "")
   .toLowerCase() || fallback;
 
+const partnerDepartment = (person) => {
+  const department = String(person?.department || person?.designation || "").replace(/sub-vendor/gi, "Sub Vendor").trim();
+  const location = `${person?.state || ""} ${person?.branch || ""}`;
+  const stateCode = /west\s*bengal/i.test(location) ? "WB" : /odisha|orissa/i.test(location) ? "UD" : "";
+  if (!department || !stateCode || /\((WB|UD)\)$/i.test(department)) return department;
+  return `${department} (${stateCode})`;
+};
+
 const buildFields = (person) => {
   const isPartner = person?.kind === "Partner";
   return [
@@ -46,7 +54,7 @@ const buildFields = (person) => {
     isPartner
       ? { icon: "briefcase", label: "Type", value: "Partner" }
       : { icon: "briefcase", label: "Employee", value: [person?.designation, person?.department].filter(Boolean).join(" / ") || "Employee" },
-    ...(isPartner ? [{ icon: "briefcase", label: "Dept", value: person?.department || person?.designation }] : []),
+    ...(isPartner ? [{ icon: "briefcase", label: "Dept", value: partnerDepartment(person) }] : []),
   ].filter((row) => row.value);
 };
 
