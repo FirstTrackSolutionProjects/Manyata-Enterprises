@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, IdCard, Phone, Briefcase, Droplet, Sun, Users, Lightbulb, Target } from "lucide-react";
+import { Download, IdCard, Phone, Briefcase, Droplet, Sun } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { isTejashHrEmployee } from "../utils/employeeRoles";
 import { fetchProfileImageBlob } from "../services/api";
@@ -24,16 +24,13 @@ const ICONS = {
   target: ["M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z", "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", "M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"],
 };
 const FIELD_ICONS = { phone: Phone, id: IdCard, briefcase: Briefcase };
-const FEATURES = [
-  { icon: Users, key: "users", title: "TEAMWORK", sub: "We Collaborate" },
-  { icon: Lightbulb, key: "bulb", title: "INNOVATION", sub: "We Innovate" },
-  { icon: Target, key: "target", title: "EXCELLENCE", sub: "We Deliver" },
-];
 const ABOUT_TEXT = [
   "This card is the property of Manyata Enterprises.",
   "This card is non-transferable and must be surrendered upon request or termination of employment.",
   "If found, please return this card to the company.",
 ];
+const COMPANY_WEBSITE = "www.manyataenterprises.com";
+const COMPANY_MOBILE = "+91 7008581300";
 
 const filenamePart = (value, fallback) => String(value || fallback)
   .normalize("NFKD")
@@ -41,15 +38,17 @@ const filenamePart = (value, fallback) => String(value || fallback)
   .replace(/^-|-$/g, "")
   .toLowerCase() || fallback;
 
-const buildFields = (person) => [
-  { icon: "phone", label: "Mob", value: person?.phone },
-  { icon: "id", label: person?.kind === "Partner" ? "ID" : "EMP ID", value: person?.id },
-  {
-    icon: "briefcase",
-    label: person?.kind === "Partner" ? "Type" : "Dept",
-    value: [person?.designation, person?.department].filter(Boolean).join(" / ") || person?.kind,
-  },
-].filter((row) => row.value);
+const buildFields = (person) => {
+  const isPartner = person?.kind === "Partner";
+  return [
+    { icon: "phone", label: "Mob", value: person?.phone },
+    { icon: "id", label: isPartner ? "Partner ID" : "Emp ID", value: person?.id },
+    isPartner
+      ? { icon: "briefcase", label: "Type", value: "Partner" }
+      : { icon: "briefcase", label: "Employee", value: [person?.designation, person?.department].filter(Boolean).join(" / ") || "Employee" },
+    ...(isPartner ? [{ icon: "briefcase", label: "Dept", value: person?.department || person?.designation }] : []),
+  ].filter((row) => row.value);
+};
 
 const fileToDataUrl = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();
@@ -199,9 +198,9 @@ async function renderIdentityCards(person, initials, mimeType) {
   centerText(cardName, 180, 257, `700 ${nameSize}px ${FONT}`, INK);
   drawRule(0, 270, 120);
 
-  let rowTop = 288;
+  let rowTop = 278;
   buildFields(person).forEach((row) => {
-    const cy = rowTop + 15;
+    const cy = rowTop + 12;
     ctx.beginPath(); ctx.arc(49, cy, 13, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
     drawIcon(ctx, row.icon, 49, cy, 15, "#ffffff");
     ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
@@ -210,11 +209,11 @@ async function renderIdentityCards(person, initials, mimeType) {
     ctx.font = `700 14px ${FONT}`; ctx.fillStyle = "#3a3a3a";
     ctx.fillText(ellipsize(row.value, 171), 153, cy + 5);
     ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(71, rowTop + 30); ctx.lineTo(324, rowTop + 30); ctx.stroke();
-    rowTop += 30;
+    ctx.beginPath(); ctx.moveTo(71, rowTop + 24); ctx.lineTo(324, rowTop + 24); ctx.stroke();
+    rowTop += 24;
   });
   if (person?.bloodGroup) {
-    const cy = rowTop + 15;
+    const cy = rowTop + 12;
     drawIcon(ctx, "drop", 49, cy, 20, "#d62828", "#d62828");
     ctx.font = `800 15px ${FONT}`; ctx.fillStyle = LABEL;
     ctx.fillText("Blood Group", 71, cy + 5);
@@ -255,17 +254,9 @@ async function renderIdentityCards(person, initials, mimeType) {
   ctx.beginPath(); ctx.roundRect(bx, 0, CW, CH, 18); ctx.clip();
   ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, 464, CW, 36);
   ctx.restore();
+  centerText(COMPANY_WEBSITE, bx + 180, 431, `700 12px ${FONT}`, "#ffffff");
+  centerText(COMPANY_MOBILE, bx + 180, 453, `700 12px ${FONT}`, "#ffffff");
   centerText("THANK YOU FOR BEING A PART OF MANYATA FAMILY", bx + 180, 485, `700 10px ${FONT}`, LABEL);
-  FEATURES.forEach((feature, index) => {
-    const cx = bx + 60 + index * 120;
-    drawIcon(ctx, feature.key, cx, 423, 22, "#ffffff");
-    centerText(feature.title, cx, 447, `800 11px ${FONT}`, "#ffffff");
-    centerText(feature.sub, cx, 459, `600 9px ${FONT}`, "#c9d6ff");
-    if (index) {
-      ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(bx + index * 120, 414); ctx.lineTo(bx + index * 120, 460); ctx.stroke();
-    }
-  });
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
   if (!blob) throw new Error("Could not create the ID card image.");
@@ -384,8 +375,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-photo span { font-size:4em; font-weight:900; }
       .profile-id-name { top:23.2em; left:2em; right:2em; height:3.2em; line-height:3.2em; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
       .profile-id-name span { font-size:2.6em; font-weight:700; color:#2b2b2b; }
-      .profile-id-fields { left:3.6em; right:3.6em; top:28.8em; }
-      .profile-id-row { display:flex; align-items:center; height:3em; background:linear-gradient(#cfd3da,#cfd3da) bottom right / calc(100% - 3.5em) .1em no-repeat; }
+      .profile-id-fields { left:3.6em; right:3.6em; top:27em; }
+      .profile-id-row { display:flex; align-items:center; height:2.5em; background:linear-gradient(#cfd3da,#cfd3da) bottom right / calc(100% - 3.5em) .1em no-repeat; }
       .profile-id-ico { display:grid; place-items:center; flex:none; width:2.6em; height:2.6em; margin-right:.9em; border-radius:50%; background:#1d2a6b; color:#fff; }
       .profile-id-ico svg { width:1.4em; height:1.4em; }
       .profile-id-row b { flex:none; width:4.5333em; font-size:1.5em; font-weight:800; color:#1f2a4d; }
@@ -413,12 +404,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       .profile-id-sig span { font-family:"Brush Script MT","Segoe Script","Lucida Handwriting",cursive; font-size:2.6em; font-style:italic; color:#111827; white-space:nowrap; }
       .profile-id-signatory { top:36em; left:0; right:0; height:1.6em; line-height:1.6em; text-align:center; }
       .profile-id-signatory span { font-size:1.2em; font-weight:600; color:#172033; }
-      .profile-id-feats { left:0; right:0; top:41.2em; height:5em; display:grid; grid-template-columns:repeat(3,1fr); }
-      .profile-id-feat { display:flex; flex-direction:column; align-items:center; color:#fff; }
-      .profile-id-feat + .profile-id-feat { border-left:.1em solid rgba(255,255,255,.35); }
-      .profile-id-feat svg { width:2.2em; height:2.2em; }
-      .profile-id-feat b { margin-top:.3em; font-size:1.1em; font-weight:800; line-height:1.2; }
-      .profile-id-feat small { font-size:.9em; font-weight:600; color:#c9d6ff; }
+      .profile-id-contact { top:41.2em; left:0; right:0; height:4.8em; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6em; color:#fff; }
+      .profile-id-contact span { font-size:1.15em; line-height:1.2; font-weight:700; }
       .profile-id-thank { left:0; right:0; bottom:0; height:3.6em; line-height:3.6em; background:#fff; text-align:center; font-weight:700; color:#1f2a4d; }
 
       @media (max-width: 760px) { .profile-id-pair { grid-template-columns:1fr; } .profile-id-cell { width:min(100%,360px); margin:0 auto; } }
@@ -477,8 +464,9 @@ export default function ProfileIdentityCard({ person, className = "" }) {
             <div className="profile-id-pill profile-id-pill-sign"><span>AUTHORIZED SIGNATURE</span></div>
             <div className="profile-id-sig"><span>{SIGNATORY}</span></div>
             <div className="profile-id-signatory"><span>(Authorized Signatory)</span></div>
-            <div className="profile-id-feats">
-              {FEATURES.map(({ icon: Icon, title, sub }) => <div className="profile-id-feat" key={title}><Icon /><b>{title}</b><small>{sub}</small></div>)}
+            <div className="profile-id-contact">
+              <span>{COMPANY_WEBSITE}</span>
+              <span>{COMPANY_MOBILE}</span>
             </div>
             <div className="profile-id-thank"><span>THANK YOU FOR BEING A PART OF MANYATA FAMILY</span></div>
           </article>
