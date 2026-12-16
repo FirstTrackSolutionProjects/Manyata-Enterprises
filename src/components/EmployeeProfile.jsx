@@ -113,7 +113,7 @@ export default function EmployeeProfile() {
         {group.fields.map(([label, value]) => <FieldTile key={label} label={label} value={displayProfileValue(value)} />)}
       </dl>
     </Section>)}
-    <ProfileIdentityCard person={{ name: employeeName, id: employeeId, phone: user?.phone, designation: profile.designation || user?.designation, department: user?.department, branch: user?.branchName, bloodGroup: profile.bloodGroup, photo: user?.profilePhoto, kind: "Employee" }} />
+    <ProfileIdentityCard person={{ name: employeeName, id: employeeId, phone: user?.phone, designation: profile.designation || user?.designation, department: user?.department, branch: user?.branchName, bloodGroup: profile.bloodGroup || profile.blood_group || user?.bloodGroup || user?.blood_group, photo: user?.profilePhoto, kind: "Employee" }} />
     {profile.description && <Section title="About">
       <dl className="grid grid-cols-1 gap-3"><FieldTile label="Description" value={displayProfileValue(profile.description)} /></dl>
     </Section>}

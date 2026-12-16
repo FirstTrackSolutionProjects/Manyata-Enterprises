@@ -220,7 +220,7 @@ async function renderIdentityCards(person, initials, mimeType) {
     ctx.beginPath(); ctx.moveTo(66, rowTop + 26); ctx.lineTo(324, rowTop + 26); ctx.stroke();
     rowTop += 26;
   });
-  if (person?.bloodGroup) {
+  if (person?.kind !== "Partner") {
     const cy = rowTop + 13;
     drawIcon(ctx, "drop", 47, cy, 18, "#d62828", "#d62828");
     ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
@@ -228,7 +228,7 @@ async function renderIdentityCards(person, initials, mimeType) {
     const labelWidth = ctx.measureText("Blood Group").width;
     ctx.fillText(":", 66 + labelWidth + 5, cy + 4.5);
     ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = "#3a3a3a";
-    ctx.fillText(String(person.bloodGroup), 66 + labelWidth + 16, cy + 4.5);
+    ctx.fillText(String(person?.bloodGroup || person?.blood_group || "Not provided"), 66 + labelWidth + 16, cy + 4.5);
   }
   drawIcon(ctx, "sun", 180, 450, 26, "#ffffff");
   centerText("BUILDING A SUSTAINABLE TOMORROW", 180, 484, `800 9px ${FONT}`, "#ffffff");
@@ -309,6 +309,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
   const [exportError, setExportError] = useState("");
   const canDownload = user?.role === "owner" || isTejashHrEmployee(user);
   const name = person?.name || "Team Member";
+  const bloodGroup = person?.bloodGroup || person?.blood_group || "";
   const safeName = filenamePart(name, "team-member");
   const safeId = filenamePart(person?.id, "no-id");
   const downloadFilename = `${safeName}-${safeId}-id-card`;
@@ -452,8 +453,8 @@ export default function ProfileIdentityCard({ person, className = "" }) {
                   <span className="profile-id-ico"><Icon /></span><b>{row.label}</b><i>:</i><span className="profile-id-val">{row.value}</span>
                 </div>;
               })}
-              {person?.bloodGroup && <div className="profile-id-row profile-id-blood">
-                <span className="profile-id-ico"><Droplet /></span><b>Blood Group</b><i>:</i><span className="profile-id-val">{person.bloodGroup}</span>
+              {person?.kind !== "Partner" && <div className="profile-id-row profile-id-blood">
+                <span className="profile-id-ico"><Droplet /></span><b>Blood Group</b><i>:</i><span className="profile-id-val">{bloodGroup || "Not provided"}</span>
               </div>}
             </div>
             <Sun className="profile-id-sun" />
