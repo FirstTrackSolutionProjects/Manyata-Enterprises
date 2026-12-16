@@ -30,7 +30,7 @@ const ABOUT_TEXT = [
   "If found, please return this card to the company.",
 ];
 const COMPANY_WEBSITE = "www.manyataenterprises.com";
-const COMPANY_MOBILE = "+91 7008581300";
+const COMPANY_MOBILE = "+91 8114721300  |  +91 7077720111";
 
 const filenamePart = (value, fallback) => String(value || fallback)
   .normalize("NFKD")
