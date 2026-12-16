@@ -272,6 +272,38 @@ async function renderIdentityCards(person, initials, mimeType) {
   return blob;
 }
 
+async function createIdentityCardPdf(person, initials) {
+  const jpegBlob = await renderIdentityCards(person, initials, "image/jpeg");
+  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let byteLength = 0;
+  const append = (part) => {
+    const bytes = typeof part === "string" ? encoder.encode(part) : part;
+    parts.push(bytes);
+    byteLength += bytes.length;
+  };
+  const object = (number, body) => {
+    offsets[number] = byteLength;
+    append(`${number} 0 obj\n${body}\nendobj\n`);
+  };
+
+  append("%PDF-1.4\n");
+  object(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  object(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  object(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /CardImage 4 0 R >> >> /Contents 5 0 R >>");
+  offsets[4] = byteLength;
+  append(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${CW * 2 + 20} /Height ${CH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`);
+  append(jpegBytes);
+  append("\nendstream\nendobj\n");
+  const content = "q\n790 0 0 534 26 30 cm\n/CardImage Do\nQ\n";
+  object(5, `<< /Length ${encoder.encode(content).length} >>\nstream\n${content}endstream`);
+  const xrefOffset = byteLength;
+  append(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map((offset) => `${String(offset).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+
 export default function ProfileIdentityCard({ person, className = "" }) {
   const { user } = useAuth();
   const [printing, setPrinting] = useState(false);
@@ -284,37 +316,26 @@ export default function ProfileIdentityCard({ person, className = "" }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "M";
   const fields = buildFields(person);
 
-  const downloadCard = (event) => {
+  const downloadFile = (blob, extension) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `${downloadFilename}.${extension}`;
+    anchor.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const downloadCard = async () => {
     setExportError("");
     setPrinting(true);
-    const section = event.currentTarget.closest(".profile-id-section");
-    const printRoot = section?.querySelector(".profile-id-print-root");
-    const printWindow = window.open("", "_blank", "width=900,height=700");
-    if (!printRoot || !printWindow) {
+    try {
+      const blob = await createIdentityCardPdf(person, initials);
+      downloadFile(blob, "pdf");
+    } catch (error) {
+      setExportError(error.message || "Could not download the PDF ID card.");
+    } finally {
       setPrinting(false);
-      return;
     }
-    const styles = [...section.querySelectorAll("style")].map((style) => style.outerHTML).join("");
-    const stylesheets = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => `<link rel="stylesheet" href="${link.href}">`).join("");
-    printWindow.document.open();
-    printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><base href="${window.location.origin}/"><title>${downloadFilename}</title>${stylesheets}${styles}</head><body class="printing-profile-id">${printRoot.outerHTML}</body></html>`);
-    printWindow.document.close();
-    const cleanup = () => {
-      setPrinting(false);
-      if (!printWindow.closed) printWindow.close();
-    };
-    printWindow.onafterprint = cleanup;
-    window.setTimeout(async () => {
-      try {
-        await printWindow.document.fonts.ready;
-        await Promise.all([...printWindow.document.images].map((image) => image.decode().catch(() => {})));
-        printWindow.focus();
-        printWindow.print();
-      } catch {
-        cleanup();
-      }
-    }, 250);
-    window.setTimeout(cleanup, 30000);
   };
 
   const downloadImage = async (format) => {
@@ -325,12 +346,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
     try {
       const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
       const blob = await renderIdentityCards(person, initials, mimeType);
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = `${downloadFilename}.${format}`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile(blob, format);
     } catch (error) {
       setExportError(error.message || `Could not download the ${format.toUpperCase()} ID card.`);
     } finally {
