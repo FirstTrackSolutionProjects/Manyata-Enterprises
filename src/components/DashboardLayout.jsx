@@ -32,7 +32,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { assets } from "../assets/assets";
 import { hasActionPermission } from "../utils/permissions";
 import { isHrEmployee, isTejashHrEmployee } from "../utils/employeeRoles";
-import { getTodaysEmployeeBirthdays } from "../services/api";
+import { getAttendanceSettings, getTodaysEmployeeBirthdays } from "../services/api";
 import { SERVICE_LOCATIONS } from "../constants/serviceLocations";
 
 /* Sidebar navigation items — different for owner vs employee */
@@ -254,6 +254,52 @@ function BirthdayBanner({ birthdays = [] }) {
   );
 }
 
+function HolidayReminderBanner({ holidays = [] }) {
+  if (!holidays.length) return null;
+
+  const holidayNames = holidays.map((holiday) => holiday.title).filter(Boolean);
+  const holidayText = holidayNames.length > 1
+    ? `${holidayNames.slice(0, -1).join(", ")} aur ${holidayNames[holidayNames.length - 1]}`
+    : holidayNames[0];
+  const holidayDate = new Date(`${holidays[0].holiday_date}T00:00:00.000Z`);
+  const dateLabel = new Intl.DateTimeFormat("hi-IN", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(holidayDate);
+
+  return (
+    <section
+      aria-live="polite"
+      className="relative mb-6 overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-r from-[#fff8e8] via-white to-[#fff0dc] p-5 shadow-[0_12px_35px_rgba(180,100,20,0.12)] sm:p-7"
+    >
+      <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-amber-300/25 blur-3xl" aria-hidden="true" />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-500/25">
+            <PartyPopper size={27} aria-hidden="true" />
+          </span>
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-amber-800">
+              <Sparkles size={13} aria-hidden="true" /> Holiday reminder
+            </span>
+            <h2 className="mt-2 text-xl font-black leading-tight text-navy sm:text-2xl">
+              Kal {holidayText} ki chhutti hai!
+            </h2>
+            <p className="mt-1 text-sm font-medium text-slate-600">
+              {dateLabel} · Apni chhutti enjoy karein aur din ki planning kar lein.
+            </p>
+          </div>
+        </div>
+        <span className="ml-[4.5rem] inline-flex w-fit items-center gap-2 rounded-xl border border-amber-200 bg-white/80 px-4 py-2 text-sm font-bold text-amber-800 shadow-sm sm:ml-0">
+          <CalendarDays size={17} aria-hidden="true" /> Kal ki chhutti
+        </span>
+      </div>
+    </section>
+  );
+}
+
 export default function DashboardLayout({
   children,
   title,
@@ -265,6 +311,7 @@ export default function DashboardLayout({
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [todaysBirthdays, setTodaysBirthdays] = useState([]);
+  const [upcomingHolidays, setUpcomingHolidays] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -280,6 +327,34 @@ export default function DashboardLayout({
         console.error("Could not load today's birthday greetings:", error);
         if (active) setTodaysBirthdays([]);
       });
+    return () => { active = false; };
+  }, [user?.role]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setUpcomingHolidays([]);
+      return () => { active = false; };
+    }
+
+    getAttendanceSettings()
+      .then((response) => {
+        if (!active) return;
+        const now = new Date();
+        const today = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+        }).format(now);
+        const tomorrowDate = new Date(`${today}T00:00:00.000Z`);
+        tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
+        const tomorrow = tomorrowDate.toISOString().slice(0, 10);
+        const holidays = response?.data?.holidays || [];
+        setUpcomingHolidays(holidays.filter((holiday) => holiday.holiday_date === tomorrow));
+      })
+      .catch((error) => {
+        console.error("Could not load upcoming holiday reminder:", error);
+        if (active) setUpcomingHolidays([]);
+      });
+
     return () => { active = false; };
   }, [user?.role]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -568,6 +643,7 @@ export default function DashboardLayout({
           <div className="dashboard-page-content mx-auto min-w-0 max-w-[1400px] px-5 py-6 lg:px-8 lg:py-8">
             {/* Birthday celebration banner */}
             <BirthdayBanner birthdays={todaysBirthdays} />
+            <HolidayReminderBanner holidays={upcomingHolidays} />
             {children}
           </div>
         </main>
