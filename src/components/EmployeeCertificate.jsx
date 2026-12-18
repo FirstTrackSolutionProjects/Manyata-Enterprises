@@ -108,7 +108,7 @@ function drawCertificate(person, logo) {
   ctx.font = "600 19px Arial"; ctx.fillStyle = BLUE;
   ctx.fillText("TRANSFORMING ENERGY SOLUTIONS", 329, 164);
   ctx.textAlign = "right"; ctx.fillStyle = "#68778d"; ctx.font = "600 16px Arial";
-  ctx.fillText("PEOPLE  ·  PURPOSE  ·  EXCELLENCE", 1380, 133);
+  ctx.fillText("PEOPLE  |  PURPOSE  |  EXCELLENCE", 1380, 133);
   line(150, 195, 1386, 195, gold, 2); star(768, 195, 9, 4);
 
   // Clear reading order with generous whitespace around the recipient name.
@@ -119,14 +119,15 @@ function drawCertificate(person, logo) {
   ctx.fillText("PROUDLY PRESENTED TO", 768, 310);
   const nameSize = fitSize(name, 106, 52, 1130, "400", script);
   ctx.font = `${nameSize}px ${script}`; ctx.fillStyle = NAVY;
-  ctx.fillText(name, 768, 423);
-  line(370, 453, 1166, 453, gold, 2); star(768, 453, 12, 5);
+  ctx.fillText(name, 768, 416);
+  // Keep ornament below even the long descenders in the script typeface.
+  line(370, 476, 1166, 476, gold, 2); star(768, 476, 12, 5);
 
   ctx.fillStyle = "#33435e"; ctx.font = "29px Georgia, 'Times New Roman', serif";
-  ctx.fillText("In recognition of your dedication, hard work and valuable contribution", 768, 522);
-  ctx.fillText("to the success of Manyata Enterprises.", 768, 566);
+  ctx.fillText("In recognition of your dedication, hard work and valuable contribution", 768, 535);
+  ctx.fillText("to the success of Manyata Enterprises.", 768, 578);
   ctx.fillStyle = NAVY; ctx.font = "700 34px Georgia, 'Times New Roman', serif";
-  ctx.fillText("Thank you for making a difference.", 768, 632);
+  ctx.fillText("Thank you for making a difference.", 768, 635);
 
   // Employee details have their own balanced panel and adapt to long values.
   ctx.beginPath(); ctx.roundRect(190, 682, 1156, 102, 18);
@@ -145,21 +146,36 @@ function drawCertificate(person, logo) {
   ctx.fillStyle = NAVY; ctx.font = "700 25px Arial"; ctx.fillText(issueDate, 235, 887);
   line(235, 903, 500, 903, "#9eabc0", 1);
 
-  // Authorized signatory and a small award seal complete the footer.
+  // Authorized signatory and an illustrated trophy ribbon finish the award.
   ctx.textAlign = "center"; ctx.fillStyle = NAVY;
   ctx.font = `48px ${script}`; ctx.fillText(SIGNATORY, 1120, 856);
   line(925, 871, 1315, 871, "#9eabc0", 1);
   ctx.font = "700 19px Arial"; ctx.fillText(SIGNATORY, 1120, 898);
   ctx.fillStyle = "#68778d"; ctx.font = "15px Arial";
-  ctx.fillText("AUTHORIZED SIGNATORY  ·  MANYATA ENTERPRISES", 1120, 923);
-  ctx.beginPath(); ctx.arc(768, 875, 48, 0, Math.PI * 2); ctx.fillStyle = "#fffaf0"; ctx.fill();
-  ctx.strokeStyle = gold; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.arc(768, 875, 37, 0, Math.PI * 2); ctx.strokeStyle = "#e7d39c"; ctx.lineWidth = 1; ctx.stroke();
-  star(768, 870, 20, 9);
-  ctx.fillStyle = NAVY; ctx.font = "700 10px Arial"; ctx.fillText("AWARDED", 768, 911);
+  ctx.fillText("AUTHORIZED SIGNATORY  |  MANYATA ENTERPRISES", 1120, 923);
 
-  ctx.fillStyle = "#ffffff"; ctx.font = "600 16px Arial";
-  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", 768, 985);
+  // Navy and gold award ribbons sit behind a bright seal.
+  ctx.beginPath(); ctx.moveTo(739, 906); ctx.lineTo(758, 914); ctx.lineTo(749, 958); ctx.lineTo(730, 946); ctx.lineTo(718, 960); ctx.closePath();
+  ctx.fillStyle = navy; ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(797, 906); ctx.lineTo(778, 914); ctx.lineTo(787, 958); ctx.lineTo(806, 946); ctx.lineTo(818, 960); ctx.closePath();
+  ctx.fillStyle = navy; ctx.fill(); ctx.strokeStyle = gold; ctx.stroke();
+  ctx.beginPath(); ctx.arc(768, 866, 57, 0, Math.PI * 2); ctx.fillStyle = "#fffaf0"; ctx.fill();
+  ctx.strokeStyle = gold; ctx.lineWidth = 5; ctx.stroke();
+  ctx.beginPath(); ctx.arc(768, 866, 47, 0, Math.PI * 2); ctx.strokeStyle = "#e7d39c"; ctx.lineWidth = 1.5; ctx.stroke();
+  // Cup bowl, handles, stem and base, all drawn as vector paths for crisp PNG/PDF output.
+  ctx.fillStyle = gold; ctx.strokeStyle = "#a66e08"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(744, 840); ctx.lineTo(792, 840); ctx.lineTo(787, 859);
+  ctx.quadraticCurveTo(768, 879, 749, 859); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(742, 847, 9, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(794, 847, 9, Math.PI / 2, Math.PI * 1.5); ctx.stroke();
+  ctx.fillRect(764, 872, 8, 11); ctx.fillRect(754, 883, 28, 5);
+  ctx.beginPath(); ctx.roundRect(749, 889, 38, 7, 3); ctx.fill();
+  ctx.fillStyle = NAVY; ctx.font = "700 10px Arial"; ctx.fillText("EXCELLENCE", 768, 907);
+
+  // A slim footer rule anchors the motto without crowding the award seal.
+  line(110, 958, 1426, 958, gold, 1.5);
+  ctx.fillStyle = "#68778d"; ctx.font = "600 14px Arial";
+  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", 768, 978);
   return { canvas, issueDate };
 }
 
