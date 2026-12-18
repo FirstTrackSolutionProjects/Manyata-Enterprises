@@ -24,6 +24,8 @@ import {
   RotateCcw,
   Download,
   Banknote,
+  TrendingUp,
+  Award,
   MapPin,
   Camera,
   Clock3
@@ -82,6 +84,8 @@ import {
   getSalaryAttendancePreview,
   getEmployeeSalaryAdvances,
   getEmployeeSalaryHistory,
+  getEmployeeSalaryChanges,
+  applyEmployeeSalaryChange,
   createEmployeeSalaryAdvance,
   getMySalaryAdvances,
   getMySalarySlips,
@@ -382,6 +386,7 @@ function SalaryManagementTab({ onOpenHistory }) {
   const employeePageSize = 8;
   const [employees, setEmployees] = useState([]);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [changeEmployee, setChangeEmployee] = useState(null);
   const [historyEmployee, setHistoryEmployee] = useState(null);
   const [search, setSearch] = useState("");
   const [employeePage, setEmployeePage] = useState(1);
@@ -418,14 +423,101 @@ function SalaryManagementTab({ onOpenHistory }) {
   <section className="overflow-hidden rounded-2xl border border-navy/10 bg-white">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy/10 px-5 py-4"><div><h2 className="font-bold text-navy">Employee Salary Management</h2><p className="mt-1 text-xs text-muted">Prepare and publish salary slips for the selected month.</p></div><div className="flex flex-wrap gap-2"><button type="button" onClick={onOpenHistory} className="rounded-full bg-navy px-4 py-2 text-xs font-bold text-white">Salary history</button><input type="month" value={`${salaryPeriod.year}-${salaryPeriod.month.padStart(2, "0")}`} onChange={(event) => { const [year, month] = event.target.value.split("-"); setSalaryPeriod({ year, month: String(Number(month)) }); setEmployeePage(1); }} className="rounded-lg border border-navy/15 px-3 py-2 text-sm"/><input value={search} onChange={(event) => { setSearch(event.target.value); setEmployeePage(1); }} placeholder="Search employees" className="rounded-lg border border-navy/15 px-3 py-2 text-sm"/><button onClick={load} className="rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy">Refresh</button></div></div>
     {loading ? <div className="flex justify-center p-8"><Loader2 className="animate-spin text-amber"/></div> : error ? <p className="p-5 text-sm text-red-600">{error}</p> : !filtered.length ? <p className="p-5 text-sm text-muted">No active employees match your search.</p> : <>
-      <div className="divide-y divide-navy/5">{visibleEmployees.map((employee) => <div key={employee.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold text-navy">{employee.name} <span className="font-mono text-xs text-muted">{employee.user_id}</span></p><p className="mt-1 text-xs text-muted">{employee.designation || "Employee"} | {employee.department || "No department"} | {employee.branch_name || "No branch"}</p><p className="mt-1 text-xs text-muted">Last salary paid: <strong className="text-navy">{employee.last_salary_paid_at ? `${salaryHistoryDateLabel(employee.last_salary_paid_at)} · ${salaryMoney(employee.last_salary_net)}${employee.last_salary_period ? ` (${employee.last_salary_period})` : ""}` : "No salary payment recorded"}</strong></p><p className="mt-1 text-xs text-muted">Last advance: <strong className="text-navy">{employee.last_advance_amount != null ? `${salaryMoney(employee.last_advance_amount)} · ${salaryHistoryDateLabel(employee.last_advance_paid_date)}` : "No advance recorded"}</strong> · Outstanding: <strong className="text-navy">{salaryMoney(employee.advance_outstanding)}</strong></p></div><div className="flex flex-wrap gap-2"><button onClick={() => setHistoryEmployee(employee)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy"><Clock3 size={14}/>Full record</button><button onClick={() => setSelectedEmployee(employee)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy"><Banknote size={14}/>Advance</button><button onClick={() => setSelectedEmployee({ ...employee, openSalarySlip: true })} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-4 py-2 text-xs font-bold text-navy"><Banknote size={14}/>Generate salary</button></div></div>)}</div>
+      <div className="divide-y divide-navy/5">{visibleEmployees.map((employee) => <div key={employee.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold text-navy">{employee.name} <span className="font-mono text-xs text-muted">{employee.user_id}</span></p><p className="mt-1 text-xs text-muted">{employee.designation || "Employee"} | {employee.department || "No department"} | {employee.branch_name || "No branch"}</p><p className="mt-1 text-xs text-muted">Current monthly gross: <strong className="text-navy">{salaryMoney(employee.gross_salary || employee.joining_gross_salary)}</strong></p><p className="mt-1 text-xs text-muted">Last salary paid: <strong className="text-navy">{employee.last_salary_paid_at ? `${salaryHistoryDateLabel(employee.last_salary_paid_at)} · ${salaryMoney(employee.last_salary_net)}${employee.last_salary_period ? ` (${employee.last_salary_period})` : ""}` : "No salary payment recorded"}</strong></p><p className="mt-1 text-xs text-muted">Last advance: <strong className="text-navy">{employee.last_advance_amount != null ? `${salaryMoney(employee.last_advance_amount)} · ${salaryHistoryDateLabel(employee.last_advance_paid_date)}` : "No advance recorded"}</strong> · Outstanding: <strong className="text-navy">{salaryMoney(employee.advance_outstanding)}</strong></p></div><div className="flex flex-wrap gap-2"><button onClick={() => setChangeEmployee({ ...employee, changeType: 'increment' })} className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800"><TrendingUp size={14}/>Salary increment</button><button onClick={() => setChangeEmployee({ ...employee, changeType: 'promotion' })} className="inline-flex items-center gap-1.5 rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-bold text-violet-800"><Award size={14}/>Promotion</button><button onClick={() => setHistoryEmployee(employee)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy"><Clock3 size={14}/>Full record</button><button onClick={() => setSelectedEmployee(employee)} className="inline-flex items-center gap-1.5 rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy"><Banknote size={14}/>Advance</button><button onClick={() => setSelectedEmployee({ ...employee, openSalarySlip: true })} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-4 py-2 text-xs font-bold text-navy"><Banknote size={14}/>Generate salary</button></div></div>)}</div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-navy/10 px-5 py-4"><p className="text-xs text-muted">Showing {(currentEmployeePage - 1) * employeePageSize + 1} to {Math.min(currentEmployeePage * employeePageSize, filtered.length)} of {filtered.length} employees</p><div className="flex gap-2"><button type="button" disabled={currentEmployeePage <= 1} onClick={() => setEmployeePage((page) => Math.max(1, page - 1))} className="rounded-full border border-navy/15 px-4 py-2 text-xs font-bold text-navy disabled:cursor-not-allowed disabled:opacity-40">Previous</button><span className="self-center text-xs text-muted">Page {currentEmployeePage} of {totalEmployeePages}</span><button type="button" disabled={currentEmployeePage >= totalEmployeePages} onClick={() => setEmployeePage((page) => Math.min(totalEmployeePages, page + 1))} className="rounded-full bg-navy px-4 py-2 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Next</button></div></div>
     </>}
     {selectedEmployee && !selectedEmployee.openSalarySlip && <SalaryAdvanceModal key={`advance-${selectedEmployee.id}`} employee={selectedEmployee} onClose={() => setSelectedEmployee(null)} onSaved={() => { setSelectedEmployee(null); load(); }}/>}
+    {changeEmployee && <SalaryChangeModal key={"change-" + changeEmployee.id + "-" + changeEmployee.changeType} employee={changeEmployee} onClose={() => setChangeEmployee(null)} onSaved={() => { setChangeEmployee(null); load(); }}/>}
     {historyEmployee && <EmployeeSalaryRecordModal key={`salary-record-${historyEmployee.id}`} employee={historyEmployee} onClose={() => setHistoryEmployee(null)}/>}
     {selectedEmployee?.openSalarySlip && <SalarySlipModal key={`slip-${selectedEmployee.id}`} employee={{ ...selectedEmployee, month: Number(salaryPeriod.month), year: Number(salaryPeriod.year) }} onClose={() => setSelectedEmployee(null)} onGenerate={generateEmployeeSalarySlip}/>}
   </section>
   </>;
+}
+
+function SalaryChangeModal({ employee, onClose, onSaved }) {
+  const changeType = employee.changeType;
+  const currentGross = Number(employee.gross_salary || employee.joining_gross_salary || 0);
+  const now = new Date();
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(now);
+  const [amountMode, setAmountMode] = useState("percent");
+  const [amount, setAmount] = useState("");
+  const [adjustSalary, setAdjustSalary] = useState(false);
+  const [promotionSalary, setPromotionSalary] = useState(String(currentGross || ""));
+  const [form, setForm] = useState({
+    effectiveDate: today,
+    designation: employee.designation || "",
+    department: employee.department || "",
+    reason: "",
+  });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const inputClass = "mt-1 block w-full rounded-xl border border-navy/15 bg-white px-3.5 py-3 text-sm text-navy outline-none focus:border-amber focus:ring-2 focus:ring-amber/20";
+  const incrementValue = Number(amount || 0);
+  const newIncrementGross = Math.round((currentGross + (amountMode === "percent" ? currentGross * incrementValue / 100 : incrementValue)) * 100) / 100;
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      await applyEmployeeSalaryChange(employee.id, {
+        changeType,
+        effectiveDate: form.effectiveDate,
+        reason: form.reason.trim(),
+        newGrossSalary: changeType === "increment" ? newIncrementGross : (adjustSalary ? Number(promotionSalary) : currentGross),
+        designation: form.designation.trim(),
+        department: form.department.trim(),
+      });
+      onSaved();
+    } catch (err) {
+      setError(err.message || "Could not apply this employee change.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return <div className="fixed inset-0 z-[90] grid place-items-center bg-navy/60 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="salary-change-title" className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+      <header className={`flex items-start justify-between gap-4 border-b border-navy/10 p-6 ${changeType === "increment" ? "bg-emerald-50/70" : "bg-violet-50/70"}`}>
+        <div className="flex items-center gap-3">
+          <span className={`grid h-12 w-12 place-items-center rounded-2xl ${changeType === "increment" ? "bg-emerald-100 text-emerald-700" : "bg-violet-100 text-violet-700"}`}>
+            {changeType === "increment" ? <TrendingUp size={23}/> : <Award size={23}/>}
+          </span>
+          <div><h2 id="salary-change-title" className="text-xl font-black text-navy">{changeType === "increment" ? "Apply salary increment" : "Apply promotion"}</h2><p className="mt-1 text-sm text-muted">{employee.name} · {employee.user_id}</p></div>
+        </div>
+        <button type="button" onClick={onClose} className="rounded-full border border-navy/15 bg-white px-3 py-1.5 text-sm font-bold text-navy">Close</button>
+      </header>
+      <form onSubmit={submit} className="space-y-5 p-6">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-navy/10 bg-slate-50 p-4"><p className="text-xs font-semibold text-muted">Current designation</p><p className="mt-1 font-bold text-navy">{employee.designation || "Not set"}</p></div>
+          <div className="rounded-2xl border border-navy/10 bg-slate-50 p-4"><p className="text-xs font-semibold text-muted">Current monthly gross salary</p><p className="mt-1 font-bold text-navy">{salaryMoney(currentGross)}</p></div>
+        </div>
+        <div className="rounded-xl border border-navy/10 bg-slate-50 px-4 py-3"><p className="text-xs font-bold text-muted">Effective from</p><p className="mt-1 text-sm font-bold text-navy">Today · {new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" }).format(new Date(`${today}T00:00:00.000Z`))}</p></div>
+
+        {changeType === "increment" ? <>
+          <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr]">
+            <label className="text-xs font-bold text-navy/75">Increment type<select value={amountMode} onChange={(event) => { setAmountMode(event.target.value); setAmount(""); }} className={inputClass}><option value="percent">Percentage (%)</option><option value="fixed">Fixed amount (Rs.)</option></select></label>
+            <label className="text-xs font-bold text-navy/75">{amountMode === "percent" ? "Increment percentage" : "Increment amount (Rs.)"}<input required type="number" min="0.01" max={amountMode === "percent" ? "1000" : "9999999999"} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className={inputClass} placeholder={amountMode === "percent" ? "e.g. 10" : "e.g. 3000"}/></label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><span className="text-sm font-semibold text-emerald-900">New monthly gross salary</span><strong className="text-lg font-black text-emerald-800">{salaryMoney(newIncrementGross)}</strong></div>
+        </> : <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-bold text-navy/75">New designation<input required maxLength="120" value={form.designation} onChange={(event) => setForm({ ...form, designation: event.target.value })} className={inputClass} placeholder="e.g. Senior Sales Executive"/></label>
+            <label className="text-xs font-bold text-navy/75">Department<input maxLength="120" value={form.department} onChange={(event) => setForm({ ...form, department: event.target.value })} className={inputClass} placeholder="Department (optional)"/></label>
+          </div>
+          <label className="flex items-start gap-3 rounded-2xl border border-violet-200 bg-violet-50/60 p-4 text-sm text-navy"><input type="checkbox" checked={adjustSalary} onChange={(event) => setAdjustSalary(event.target.checked)} className="mt-0.5 h-4 w-4 accent-violet-700"/><span><strong>Also revise salary</strong><span className="mt-1 block text-xs text-muted">Leave unchecked to promote with the existing salary.</span></span></label>
+          {adjustSalary && <label className="block text-xs font-bold text-navy/75">New monthly gross salary (Rs.)<input required type="number" min="0.01" max="9999999999" step="0.01" value={promotionSalary} onChange={(event) => setPromotionSalary(event.target.value)} className={inputClass}/></label>}
+        </>}
+
+        <label className="block text-xs font-bold text-navy/75">Reason / notes<textarea required maxLength={500} rows={3} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} className={inputClass} placeholder={changeType === "increment" ? "Performance, annual review, etc." : "Promotion reason or approval reference"}/></label>
+        <p className="rounded-xl bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900">This change takes effect today, updates the employee's salary profile and designation, and is used for salary slips generated from now on. Existing salary slips remain unchanged. The action is saved in the employee's salary change record.</p>
+        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        <div className="flex flex-wrap justify-end gap-2"><button type="button" onClick={onClose} className="rounded-full border border-navy/15 px-5 py-2.5 text-sm font-bold text-navy">Cancel</button><button type="submit" disabled={saving || currentGross <= 0 || (changeType === "increment" && newIncrementGross <= currentGross)} className={`rounded-full px-5 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 ${changeType === "increment" ? "bg-emerald-700" : "bg-violet-700"}`}>{saving ? "Applying..." : changeType === "increment" ? "Apply increment" : "Apply promotion"}</button></div>
+      </form>
+    </section>
+  </div>;
 }
 
 function SalaryAdvanceModal({ employee, onClose, onSaved, historyOnly = false }) {
@@ -451,13 +543,13 @@ function SalaryAdvanceModal({ employee, onClose, onSaved, historyOnly = false })
 }
 
 function EmployeeSalaryRecordModal({ employee, onClose }) {
-  const [record, setRecord] = useState({ salaries: [], advances: [] });
+  const [record, setRecord] = useState({ salaries: [], advances: [], changes: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    getEmployeeSalaryHistory(employee.id)
-      .then((response) => { if (active) setRecord({ salaries: response.data?.salaries || [], advances: response.data?.advances || [] }); })
+    Promise.all([getEmployeeSalaryHistory(employee.id), getEmployeeSalaryChanges(employee.id)])
+      .then(([response, changes]) => { if (active) setRecord({ salaries: response.data?.salaries || [], advances: response.data?.advances || [], changes: changes.data?.items || [] }); })
       .catch((err) => { if (active) setError(err.message || "Could not load the employee's salary record."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -480,6 +572,7 @@ function EmployeeSalaryRecordModal({ employee, onClose }) {
             <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-muted">Salary records · paid total</p><p className="mt-1 font-bold text-navy">{record.salaries.length} · {salaryMoney(paidSalaries.reduce((sum, slip) => sum + Number(slip.net_salary || 0), 0))}</p></div>
             <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-muted">Advance records · total taken</p><p className="mt-1 font-bold text-navy">{activeAdvances.length} · {salaryMoney(activeAdvances.reduce((sum, advance) => sum + Number(advance.total_amount || 0), 0))}</p><p className="mt-1 text-xs text-muted">Outstanding: {salaryMoney(activeAdvances.reduce((sum, advance) => sum + Math.max(0, Number(advance.total_amount || 0) - Number(advance.recovered_amount || 0)), 0))}</p></div>
           </div>
+          <section className="overflow-hidden rounded-xl border border-navy/10"><div className="border-b border-navy/10 px-4 py-3"><h3 className="font-bold text-navy">Increment &amp; promotion history</h3></div>{record.changes.length ? <div className="divide-y divide-navy/5">{record.changes.map((change) => <article key={change.id} className="p-4"><div className="flex flex-wrap items-center justify-between gap-2"><strong className="text-navy">{change.change_type === "increment" ? "Salary increment" : "Promotion"}</strong><span className="text-xs text-muted">Effective {salaryHistoryDateLabel(change.effective_date)}</span></div><p className="mt-1 text-sm text-navy">{salaryMoney(change.previous_gross_salary)} <span className="text-muted">to</span> {salaryMoney(change.new_gross_salary)}</p>{change.change_type === "promotion" && <p className="mt-1 text-xs text-muted">{change.previous_designation || "No designation"} to <strong className="text-navy">{change.new_designation}</strong>{change.new_department ? ` | ${change.new_department}` : ""}</p>}<p className="mt-1 text-xs text-muted">{change.reason}{change.changed_by_name ? ` | Applied by ${change.changed_by_name}` : ""}</p></article>)}</div> : <p className="p-4 text-sm text-muted">No increments or promotions recorded.</p>}</section>
           <section className="overflow-hidden rounded-xl border border-navy/10"><div className="border-b border-navy/10 px-4 py-3"><h3 className="font-bold text-navy">Salary payment history</h3></div>{record.salaries.length ? <div className="divide-y divide-navy/5">{record.salaries.map((slip) => { const period = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(Number(slip.pay_year), Number(slip.pay_month) - 1, 1)); const paid = Number(slip.is_paid) === 1; const published = Number(slip.is_published) === 1; return <article key={slip.id} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><p className="font-semibold text-navy">{period} · Net salary: {salaryMoney(slip.net_salary)}</p><p className="mt-1 text-xs text-muted">{paid ? `Paid ${salaryHistoryDateLabel(slip.paid_at)}${slip.paid_by_name ? ` by ${slip.paid_by_name}` : ""}` : published ? "Published · payment pending" : "Draft · not paid"} · Advance recovery: {salaryMoney(slip.advance_recovery)} · Other advance deduction: {salaryMoney(Math.max(0, Number(slip.advance_salary || 0) - Number(slip.advance_recovery || 0)))}</p></div><div className="flex items-center gap-2"><span className={`rounded-full px-3 py-1 text-xs font-bold ${paid ? "bg-emerald-50 text-emerald-700" : "bg-amber-soft text-amber-800"}`}>{paid ? "Paid" : published ? "Pending" : "Draft"}</span><button type="button" onClick={() => handleDownload(slip)} className="rounded-full border border-navy/15 px-3 py-2 text-xs font-bold text-navy"><Download size={14}/></button></div></article>; })}</div> : <p className="p-4 text-sm text-muted">No salary slips recorded.</p>}</section>
           <section className="overflow-hidden rounded-xl border border-navy/10"><div className="border-b border-navy/10 px-4 py-3"><h3 className="font-bold text-navy">Advance history</h3></div>{record.advances.length ? <div className="divide-y divide-navy/5">{record.advances.map((advance) => <article key={advance.id} className="p-4"><div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold text-navy">{salaryMoney(advance.total_amount)} · {advance.status === "active" ? "Active" : advance.status === "paid" ? "Repaid" : "Cancelled"}</p><span className="text-xs text-muted">Paid on {salaryHistoryDateLabel(advance.paid_date)}</span></div><p className="mt-1 text-xs text-muted">Recovered: {salaryMoney(advance.recovered_amount)} · Balance: {salaryMoney(Math.max(0, Number(advance.total_amount || 0) - Number(advance.recovered_amount || 0)))} · Monthly recovery: {salaryMoney(advance.monthly_installment)} · From {new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric" }).format(new Date(Number(advance.first_recovery_year), Number(advance.first_recovery_month) - 1, 1))}{advance.created_by_name ? ` · Recorded by ${advance.created_by_name}` : ""}</p>{advance.note && <p className="mt-1 text-xs text-muted">Note: {advance.note}</p>}</article>)}</div> : <p className="p-4 text-sm text-muted">No advances recorded.</p>}</section>
         </>}
