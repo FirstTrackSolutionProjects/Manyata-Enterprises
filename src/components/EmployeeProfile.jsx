@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { BadgeCheck, Briefcase, Building2, CalendarDays, Check, Copy, Droplet, FileText, GraduationCap, Hash, Heart, Landmark, Mail, MapPin, Pencil, Phone, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Award, BadgeCheck, Briefcase, Building2, CalendarDays, Check, Copy, Download, Droplet, FileText, GraduationCap, Hash, Heart, Landmark, Loader2, Mail, MapPin, Pencil, Phone, User } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
-import { updateMyEmployeeProfile } from "../services/api";
+import { downloadMyEmployeeCertificate, getMyEmployeeCertificate, updateMyEmployeeProfile } from "../services/api";
 import JoinUsDetailsModal from "./JoinUsDetailsModal";
 import ProfileIdentityCard from "./ProfileIdentityCard";
 
@@ -31,6 +31,10 @@ const BUBBLE_ON_NAVY = "grid h-8 w-8 shrink-0 place-items-center rounded-full bg
 export default function EmployeeProfile() {
   const { user, refresh } = useAuth();
   const [editing, setEditing] = useState(false);
+  const [certificateStatus, setCertificateStatus] = useState("loading");
+  const [certificateDownloading, setCertificateDownloading] = useState(false);
+  const [certificateError, setCertificateError] = useState("");
+  const [certificatePreviewUrl, setCertificatePreviewUrl] = useState("");
   const profile = user?.profileDetails || {};
   const nameParts = String(user?.name || "").trim().split(/\s+/).filter(Boolean);
   const submission = {
@@ -63,6 +67,43 @@ export default function EmployeeProfile() {
   };
   const employeeId = user?.userId || user?.user_id || "";
   const employeeName = user?.name || "Employee";
+  useEffect(() => {
+    let active = true;
+    let previewUrl = "";
+    getMyEmployeeCertificate()
+      .then(async (result) => {
+        if (!result?.data?.published) {
+          if (active) setCertificateStatus("unpublished");
+          return;
+        }
+        if (active) setCertificateStatus("published");
+        try {
+          const pdf = await downloadMyEmployeeCertificate();
+          if (!active) return;
+          previewUrl = URL.createObjectURL(pdf);
+          setCertificatePreviewUrl(previewUrl);
+        } catch { /* Keep the download action available if preview loading fails. */ }
+      })
+      .catch(() => { if (active) setCertificateStatus("unpublished"); });
+    return () => {
+      active = false;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, []);
+  const downloadCertificate = async () => {
+    setCertificateDownloading(true); setCertificateError("");
+    try {
+      const blob = await downloadMyEmployeeCertificate();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${employeeName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${String(employeeId || "employee").toLowerCase()}-certificate.pdf`;
+      document.body.appendChild(anchor); anchor.click(); anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setCertificateError(error.message || "Could not download your certificate.");
+    } finally { setCertificateDownloading(false); }
+  };
   return <div className="space-y-6">
     <div className="overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm">
       <div className="relative h-32 overflow-hidden bg-gradient-to-r from-navy via-navy to-navy-light sm:h-36">
@@ -114,6 +155,13 @@ export default function EmployeeProfile() {
       </dl>
     </Section>)}
     <ProfileIdentityCard person={{ name: employeeName, id: employeeId, phone: user?.phone, designation: profile.designation || user?.designation, department: user?.department, branch: user?.branchName, bloodGroup: profile.bloodGroup || profile.blood_group || user?.bloodGroup || user?.blood_group, photo: user?.profilePhoto, kind: "Employee" }} />
+    {certificateStatus === "published" && <section className="space-y-4 rounded-2xl border border-amber/30 bg-gradient-to-r from-white via-amber-50 to-white p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-soft text-navy"><Award size={24}/></span><div><h3 className="font-bold text-navy">Your Employee Certificate</h3><p className="mt-1 text-sm text-muted">Published by HR. View or download your official certificate.</p></div></div>
+        <button type="button" onClick={downloadCertificate} disabled={certificateDownloading} className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy-light disabled:opacity-60">{certificateDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} {certificateDownloading ? "Preparing…" : "Download Certificate"}</button>
+      </div>
+      {certificatePreviewUrl ? <iframe title="Published employee certificate" src={certificatePreviewUrl} className="h-[min(72vh,900px)] w-full rounded-xl border border-navy/10 bg-white shadow-sm" /> : <p className="text-sm text-muted">Loading certificate preview…</p>}
+      {certificateError && <p role="alert" className="text-sm text-red-700">{certificateError}</p>}
+    </section>}
     {profile.description && <Section title="About">
       <dl className="grid grid-cols-1 gap-3"><FieldTile label="Description" value={displayProfileValue(profile.description)} /></dl>
     </Section>}

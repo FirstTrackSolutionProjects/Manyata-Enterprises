@@ -48,6 +48,30 @@ export const login = (email, password) =>
 export const logout = () => apiFetch("/auth/logout", { method: "POST" });
 export const getMe = () => apiFetch("/auth/me");
 export const getTodaysEmployeeBirthdays = () => apiFetch("/auth/employees/birthdays/today");
+export const getMyEmployeeCertificate = () => apiFetch("/employee-certificates/my");
+export const getEmployeeCertificateStatus = (employeeId) => apiFetch(`/admin/employees/${encodeURIComponent(employeeId)}/certificate`);
+export const sendEmployeeCertificateEmail = (employeeId) => apiFetch(`/admin/employees/${encodeURIComponent(employeeId)}/certificate/email`, { method: "POST", body: JSON.stringify({}) });
+export const publishEmployeeCertificate = async (employeeId, pdfBlob) => {
+  const response = await fetch(`${API_URL}/admin/employees/${encodeURIComponent(employeeId)}/certificate`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/pdf" },
+    body: pdfBlob,
+  });
+  let data = null;
+  try { data = await response.json(); } catch { /* server may return a non-JSON error */ }
+  if (!response.ok) throw new Error(data?.message || `Certificate publish failed (${response.status}).`);
+  return data;
+};
+export const downloadMyEmployeeCertificate = async () => {
+  const response = await fetch(`${API_URL}/employee-certificates/my/pdf`, { credentials: "include" });
+  if (!response.ok) {
+    let data = null;
+    try { data = await response.json(); } catch { /* use a generic download error */ }
+    throw new Error(data?.message || `Certificate download failed (${response.status}).`);
+  }
+  return response.blob();
+};
 
 export const requestPasswordReset = (email) =>
   apiFetch("/auth/forgot-password", {

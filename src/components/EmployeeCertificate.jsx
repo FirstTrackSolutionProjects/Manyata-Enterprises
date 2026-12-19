@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Award, Download, Loader2, X } from "lucide-react";
-import { fetchProfileImageBlob } from "../services/api";
+import { Award, CheckCircle2, Download, Loader2, Mail, X } from "lucide-react";
+import { fetchProfileImageBlob, getEmployeeCertificateStatus, publishEmployeeCertificate, sendEmployeeCertificateEmail } from "../services/api";
+import { useAuth } from "../contexts/AuthContext";
+import { isHrEmployee } from "../utils/employeeRoles";
 
 const WIDTH = 1536;
 const HEIGHT = 1024;
@@ -445,12 +447,17 @@ async function createCertificatePdf(canvas) {
 }
 
 export default function EmployeeCertificate({ employee, onClose }) {
+  const { user } = useAuth();
   const canvasRef = useRef(null);
   const [previewUrl, setPreviewUrl] = useState("");
   const [issueDate, setIssueDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [published, setPublished] = useState(false);
+  const [managerAction, setManagerAction] = useState("");
+  const canManageCertificate = user?.role === "owner" || isHrEmployee(user);
   const employeeName = employee?.name || "Employee";
   const filename = `${filenamePart(employeeName, "employee")}-${filenamePart(employee?.user_id, "employee-id")}-certificate`;
 
@@ -470,6 +477,15 @@ export default function EmployeeCertificate({ employee, onClose }) {
     return () => { active = false; };
   }, [employee]);
 
+  useEffect(() => {
+    let active = true;
+    if (!canManageCertificate || !employee?.id) return () => { active = false; };
+    getEmployeeCertificateStatus(employee.id)
+      .then((result) => { if (active) setPublished(Boolean(result?.data?.published)); })
+      .catch(() => { if (active) setPublished(false); });
+    return () => { active = false; };
+  }, [canManageCertificate, employee?.id]);
+
   const download = async (format) => {
     if (!canvasRef.current) return;
     setDownloading(format); setError("");
@@ -486,14 +502,40 @@ export default function EmployeeCertificate({ employee, onClose }) {
     } finally { setDownloading(""); }
   };
 
+  const publish = async () => {
+    if (!canvasRef.current || !employee?.id) return;
+    setManagerAction("publish"); setError(""); setNotice("");
+    try {
+      const pdf = await createCertificatePdf(canvasRef.current);
+      const result = await publishEmployeeCertificate(employee.id, pdf);
+      setPublished(true);
+      setNotice(result?.message || "Certificate is now published on the employee profile.");
+    } catch (err) {
+      setError(err.message || "Could not publish the certificate.");
+    } finally { setManagerAction(""); }
+  };
+
+  const emailCertificate = async () => {
+    if (!published || !employee?.id) return;
+    setManagerAction("email"); setError(""); setNotice("");
+    try {
+      const result = await sendEmployeeCertificateEmail(employee.id);
+      setNotice(result?.message || `Certificate sent to ${employee.email || "the employee"}.`);
+    } catch (err) {
+      setError(err.message || "Could not email the certificate.");
+    } finally { setManagerAction(""); }
+  };
+
   return <div className="fixed inset-0 z-[90] grid place-items-center bg-navy/70 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section role="dialog" aria-modal="true" aria-labelledby="employee-certificate-title" className="flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-navy/10 bg-gradient-to-r from-white to-amber-50 px-5 py-4 sm:px-7">
         <div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-amber-soft text-navy"><Award size={23}/></span><div><h2 id="employee-certificate-title" className="font-black text-navy">Employee Certificate</h2><p className="text-xs text-muted">{employeeName} · {employee?.user_id || "—"} · Issued {issueDate || "today"}</p></div></div>
-        <div className="flex items-center gap-2"><button type="button" onClick={() => download("png")} disabled={loading || Boolean(downloading)} className="inline-flex items-center gap-2 rounded-full bg-amber px-4 py-2.5 text-xs font-bold text-navy disabled:opacity-50"><Download size={15}/>{downloading === "png" ? "Preparing…" : "Download PNG"}</button><button type="button" onClick={() => download("pdf")} disabled={loading || Boolean(downloading)} className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"><Download size={15}/>{downloading === "pdf" ? "Preparing…" : "Download PDF"}</button><button type="button" onClick={onClose} className="rounded-full border border-navy/15 p-2 text-navy" aria-label="Close certificate"><X size={18}/></button></div>
+        <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => download("png")} disabled={loading || Boolean(downloading) || Boolean(managerAction)} className="inline-flex items-center gap-2 rounded-full bg-amber px-4 py-2.5 text-xs font-bold text-navy disabled:opacity-50"><Download size={15}/>{downloading === "png" ? "Preparing…" : "Download PNG"}</button><button type="button" onClick={() => download("pdf")} disabled={loading || Boolean(downloading) || Boolean(managerAction)} className="inline-flex items-center gap-2 rounded-full bg-navy px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50"><Download size={15}/>{downloading === "pdf" ? "Preparing…" : "Download PDF"}</button>{canManageCertificate && <><button type="button" onClick={publish} disabled={loading || Boolean(downloading) || Boolean(managerAction)} className="inline-flex items-center gap-2 rounded-full border border-emerald-700/20 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 disabled:opacity-50">{managerAction === "publish" ? <Loader2 size={15} className="animate-spin"/> : <CheckCircle2 size={15}/>} {managerAction === "publish" ? "Publishing…" : published ? "Republish" : "Publish"}</button><button type="button" onClick={emailCertificate} disabled={!published || loading || Boolean(downloading) || Boolean(managerAction) || !employee?.email} title={!employee?.email ? "Employee email is missing." : !published ? "Publish this certificate first." : `Send from the HR mailbox to ${employee.email}`} className="inline-flex items-center gap-2 rounded-full border border-navy/15 bg-white px-4 py-2.5 text-xs font-bold text-navy disabled:opacity-50">{managerAction === "email" ? <Loader2 size={15} className="animate-spin"/> : <Mail size={15}/>} {managerAction === "email" ? "Sending…" : "Email"}</button></>}<button type="button" onClick={onClose} className="rounded-full border border-navy/15 p-2 text-navy" aria-label="Close certificate"><X size={18}/></button></div>
       </header>
       <div className="min-h-0 flex-1 overflow-auto bg-slate-100 p-3 sm:p-6">
         {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+        {notice && <p role="status" className="mb-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{notice}</p>}
+        {canManageCertificate && published && <p className="mb-3 text-xs font-semibold text-emerald-800">Published: this certificate is available in the employee profile.</p>}
         {loading ? <div className="flex min-h-72 items-center justify-center gap-3 text-sm font-semibold text-muted"><Loader2 className="animate-spin"/>Preparing certificate…</div> : previewUrl && <img src={previewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto h-auto w-full rounded-xl bg-white shadow-xl" />}
       </div>
     </section>
