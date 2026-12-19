@@ -163,9 +163,12 @@ function drawCertificate(person, logo, photo) {
   };
 
   // ---------- Paper, sunburst, watermark ----------
-  const paper = ctx.createRadialGradient(CX, 500, 80, CX, 500, 950);
-  paper.addColorStop(0, "#ffffff"); paper.addColorStop(0.75, "#f8faff"); paper.addColorStop(1, "#e9eff9");
+  const paper = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+  paper.addColorStop(0, "#d6e5ff"); paper.addColorStop(0.45, "#f7faff"); paper.addColorStop(0.6, "#fffaf4"); paper.addColorStop(1, "#ffdcbd");
   ctx.fillStyle = paper; ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  const centerGlow = ctx.createRadialGradient(CX, 540, 60, CX, 540, 700);
+  centerGlow.addColorStop(0, "rgba(255,255,255,0.95)"); centerGlow.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = centerGlow; ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   ctx.save();
   ctx.beginPath(); ctx.rect(50, 50, WIDTH - 100, HEIGHT - 100); ctx.clip();
@@ -174,15 +177,22 @@ function drawCertificate(person, logo, photo) {
     ctx.beginPath(); ctx.moveTo(CX, 540);
     ctx.lineTo(CX + Math.cos(a0) * 1000, 540 + Math.sin(a0) * 1000);
     ctx.lineTo(CX + Math.cos(a1) * 1000, 540 + Math.sin(a1) * 1000);
-    ctx.closePath(); ctx.fillStyle = i % 2 ? "rgba(224,112,30,0.045)" : "rgba(20,67,140,0.04)"; ctx.fill();
+    ctx.closePath(); ctx.fillStyle = i % 2 ? "rgba(224,112,30,0.12)" : "rgba(20,67,140,0.09)"; ctx.fill();
   }
-  ctx.strokeStyle = "rgba(20,67,140,0.05)"; ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(20,67,140,0.09)"; ctx.lineWidth = 1;
   for (let r = 140; r <= 760; r += 44) {
     ctx.beginPath(); ctx.arc(CX, 540, r, 0, Math.PI * 2); ctx.stroke();
   }
+  [[150, 340, 16], [1386, 400, 16], [128, 620, 12], [1412, 640, 12], [232, 480, 9], [1306, 520, 9], [1190, 336, 9], [352, 352, 8], [210, 700, 8], [1330, 720, 8]].forEach(([sx, sy, sr], i) => {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - sr); ctx.quadraticCurveTo(sx, sy, sx + sr, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy + sr); ctx.quadraticCurveTo(sx, sy, sx - sr, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy - sr); ctx.closePath();
+    ctx.fillStyle = i % 2 ? "rgba(224,112,30,0.8)" : "rgba(20,67,140,0.6)"; ctx.fill();
+  });
   if (logo) {
     const s = Math.min(420 / logo.width, 330 / logo.height);
-    ctx.globalAlpha = 0.045;
+    ctx.globalAlpha = 0.06;
     ctx.drawImage(logo, CX - (logo.width * s) / 2, 560 - (logo.height * s) / 2, logo.width * s, logo.height * s);
     ctx.globalAlpha = 1;
   }
@@ -258,6 +268,9 @@ function drawCertificate(person, logo, photo) {
 
   // ---------- Employee photo (left, circular with ring) ----------
   const PX = CX, PY = 412, PR = 54;
+  const photoGlow = ctx.createRadialGradient(PX, PY, PR, PX, PY, PR + 46);
+  photoGlow.addColorStop(0, "rgba(245,154,60,0.55)"); photoGlow.addColorStop(1, "rgba(245,154,60,0)");
+  ctx.fillStyle = photoGlow; ctx.fillRect(PX - PR - 50, PY - PR - 50, (PR + 50) * 2, (PR + 50) * 2);
   ctx.save();
   ctx.shadowColor = "rgba(9,38,90,0.3)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   ctx.beginPath(); ctx.arc(PX, PY, PR + 14, 0, Math.PI * 2);
@@ -290,11 +303,25 @@ function drawCertificate(person, logo, photo) {
   ornamentRule(360, 1176, 644, 8);
 
   // ---------- Citation ----------
-  ctx.fillStyle = INK; ctx.font = `400 28px ${serif}`;
+  ctx.fillStyle = "#1c2c4d"; ctx.font = `400 28px ${serif}`;
   ctx.fillText("In recognition of your outstanding performance, dedication and", CX, 688);
   ctx.fillText("exceptional contribution to the success of Manyata Enterprises.", CX, 724);
   ctx.fillStyle = NAVY; ctx.font = `italic 700 32px ${serif}`;
   ctx.fillText("Keep up the excellent work!", CX, 768);
+  const keepW = ctx.measureText("Keep up the excellent work!").width;
+  const star = (x, y, outer) => {
+    const inner = outer * 0.42;
+    ctx.beginPath();
+    for (let k = 0; k < 10; k += 1) {
+      const a = -Math.PI / 2 + (k * Math.PI) / 5; const r = k % 2 ? inner : outer;
+      if (k === 0) ctx.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); else ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.closePath(); ctx.fillStyle = ORANGE; ctx.fill();
+  };
+  [-1, 1].forEach((d) => {
+    star(CX + d * (keepW / 2 + 38), 757, 13);
+    star(CX + d * (keepW / 2 + 72), 757, 9);
+  });
 
   // ---------- Date (left) ----------
   ctx.textAlign = "left"; ctx.fillStyle = GOLD_TEXT; ctx.font = "700 15px Arial";
@@ -370,10 +397,16 @@ function drawCertificate(person, logo, photo) {
   ctx.restore();
 
   // ---------- Footer ----------
-  ornamentRule(380, 1156, 938, 5);
-  ctx.textAlign = "center"; ctx.fillStyle = "#5b6b86"; ctx.font = "600 14px Arial";
+  ctx.save();
+  ctx.shadowColor = "rgba(9,38,90,0.3)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.beginPath(); ctx.roundRect(CX - 340, 934, 680, 34, 17);
+  ctx.fillStyle = navy; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(CX - 340, 934, 680, 34, 17);
+  ctx.strokeStyle = accent; ctx.lineWidth = 2; ctx.stroke();
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.font = "700 13px Arial";
   ctx.letterSpacing = "4px";
-  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", CX, 961);
+  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", CX + 2, 956);
   ctx.letterSpacing = "0px";
 
   return { canvas, issueDate };
