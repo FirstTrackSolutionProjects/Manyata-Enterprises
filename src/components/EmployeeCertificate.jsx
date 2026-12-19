@@ -8,6 +8,8 @@ const BLUE = "#14438c";
 const INK = "#2f3f5c";
 const GOLD_TEXT = "#c25a14";
 const SIGNATORY = "Uttam Kumar Dalal";
+const SECOND_SIGNATORY = "Tejash Parekh";
+const SECOND_SIGNATORY_ROLE = "HR Head";
 
 const filenamePart = (value, fallback) => String(value || fallback)
   .normalize("NFKD")
@@ -16,6 +18,7 @@ const filenamePart = (value, fallback) => String(value || fallback)
   .toLowerCase() || fallback;
 
 async function safeImage(url) {
+  if (!url) return null;
   try {
     const response = await fetch(url, { credentials: "same-origin" });
     if (!response.ok) return null;
@@ -24,8 +27,27 @@ async function safeImage(url) {
     await image.decode();
     return image;
   } catch {
-    return null;
+    // Fallback: cross-origin image (works only if the server allows CORS).
+    try {
+      const image = new Image();
+      image.crossOrigin = "anonymous";
+      image.src = url;
+      await image.decode();
+      return image;
+    } catch {
+      return null;
+    }
   }
+}
+
+// Employee photo URL: tries the common field names, resolves relative paths.
+function photoUrl(person) {
+  const raw = person?.photo_url || person?.photo || person?.profile_photo
+    || person?.profile_image || person?.profile_picture || person?.avatar || person?.image || "";
+  if (!raw) return "";
+  const value = String(raw);
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  return `${window.location.origin}/${value.replace(/^\/+/, "")}`;
 }
 
 function loadFonts() {
@@ -56,7 +78,7 @@ function loadFonts() {
   });
 }
 
-function drawCertificate(person, logo) {
+function drawCertificate(person, logo, photo) {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -176,41 +198,74 @@ function drawCertificate(person, logo) {
   ornamentRule(CX + 380, CX + 500, 200, 4);
 
   // ---------- Employee ID + Designation banner (below the title) ----------
-  const bx = 300, by = 240, bw = 936, bh = 80;
+  const bx = 300, by = 232, bw = 936, bh = 76, br = 38;
   ctx.save();
-  ctx.shadowColor = "rgba(9,38,90,0.3)"; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
-  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 40);
-  ctx.fillStyle = navy; ctx.fill();
+  ctx.shadowColor = "rgba(9,38,90,0.35)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, br);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
   ctx.restore();
-  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 40);
+  ctx.save();
+  ctx.beginPath(); ctx.roundRect(bx + 4, by + 4, bw - 8, bh - 8, br - 4); ctx.clip();
+  ctx.fillStyle = navy; ctx.fillRect(bx, by, bw, bh);
+  const orangeFill = ctx.createLinearGradient(CX, by, bx + bw, by + bh);
+  orangeFill.addColorStop(0, "#ffa54a"); orangeFill.addColorStop(1, "#dc620f");
+  ctx.beginPath(); ctx.moveTo(CX + 22, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(CX - 22, by + bh); ctx.closePath();
+  ctx.fillStyle = orangeFill; ctx.fill();
+  line(CX + 22, by, CX - 22, by + bh, "#ffffff", 4);
+  const gloss = ctx.createLinearGradient(0, by, 0, by + bh / 2);
+  gloss.addColorStop(0, "rgba(255,255,255,0.25)"); gloss.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gloss; ctx.fillRect(bx, by, bw, bh / 2);
+  ctx.restore();
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, br);
   ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
-  ctx.beginPath(); ctx.roundRect(bx + 7, by + 7, bw - 14, bh - 14, 33);
-  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1; ctx.stroke();
-  line(CX, by + 16, CX, by + bh - 16, "rgba(245,154,60,0.7)", 2);
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffb36b"; ctx.font = "700 13px Arial"; ctx.letterSpacing = "3px";
-  ctx.fillText("EMPLOYEE ID", CX - 234, by + 30); ctx.fillText("DESIGNATION", CX + 234, by + 30);
+  ctx.textAlign = "center"; ctx.letterSpacing = "3px"; ctx.font = "700 14px Arial";
+  ctx.fillStyle = "#ffb36b"; ctx.fillText("EMPLOYEE ID", CX - 242, by + 28);
+  ctx.fillStyle = NAVY; ctx.fillText("DESIGNATION", CX + 242, by + 28);
   ctx.letterSpacing = "0px"; ctx.fillStyle = "#ffffff";
-  ctx.font = `700 ${fitSize(empId, 28, 16, 400, "700", sans)}px ${sans}`;
-  ctx.fillText(empId, CX - 234, by + 62);
-  ctx.font = `700 ${fitSize(designation, 28, 16, 400, "700", sans)}px ${sans}`;
-  ctx.fillText(designation, CX + 234, by + 62);
+  ctx.font = `700 ${fitSize(empId, 30, 16, 380, "700", sans)}px ${sans}`;
+  ctx.fillText(empId, CX - 242, by + 60);
+  ctx.font = `700 ${fitSize(designation, 30, 16, 380, "700", sans)}px ${sans}`;
+  ctx.fillText(designation, CX + 242, by + 60);
+
+  // ---------- Employee photo (left, circular with ring) ----------
+  const PX = CX, PY = 412, PR = 54;
+  ctx.save();
+  ctx.shadowColor = "rgba(9,38,90,0.3)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  ctx.beginPath(); ctx.arc(PX, PY, PR + 14, 0, Math.PI * 2);
+  ctx.fillStyle = accent; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.arc(PX, PY, PR + 7, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.beginPath(); ctx.arc(PX, PY, PR + 3, 0, Math.PI * 2); ctx.fillStyle = navy; ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.arc(PX, PY, PR, 0, Math.PI * 2); ctx.clip();
+  if (photo) {
+    const ps = Math.max((PR * 2) / photo.width, (PR * 2) / photo.height);
+    ctx.drawImage(photo, PX - (photo.width * ps) / 2, PY - (photo.height * ps) / 2, photo.width * ps, photo.height * ps);
+  } else {
+    ctx.fillStyle = navy; ctx.fillRect(PX - PR, PY - PR, PR * 2, PR * 2);
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "E";
+    ctx.textAlign = "center"; ctx.fillStyle = "#ffffff"; ctx.font = `700 44px ${sans}`;
+    ctx.fillText(initials, PX, PY + 16);
+  }
+  ctx.restore();
+  ctx.textAlign = "center";
 
   // ---------- Recipient ----------
   ctx.fillStyle = GOLD_TEXT; ctx.font = `italic 400 24px ${serif}`;
-  ctx.fillText("This certificate is proudly presented to", CX, 376);
-  const nameSize = fitSize(name, 112, 52, 1130, "400", script);
+  ctx.fillText("This certificate is proudly presented to", CX, 512);
+  const nameSize = fitSize(name, 96, 48, 1130, "400", script);
   ctx.font = `${nameSize}px ${script}`;
   ctx.shadowColor = "rgba(224,112,30,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
-  ctx.fillStyle = NAVY; ctx.fillText(name, CX, 490);
+  ctx.fillStyle = NAVY; ctx.fillText(name, CX, 602);
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-  ornamentRule(360, 1176, 528, 8);
+  ornamentRule(360, 1176, 644, 8);
 
   // ---------- Citation ----------
   ctx.fillStyle = INK; ctx.font = `400 28px ${serif}`;
-  ctx.fillText("In recognition of your outstanding performance, dedication and", CX, 584);
-  ctx.fillText("exceptional contribution to the success of Manyata Enterprises.", CX, 624);
+  ctx.fillText("In recognition of your outstanding performance, dedication and", CX, 688);
+  ctx.fillText("exceptional contribution to the success of Manyata Enterprises.", CX, 724);
   ctx.fillStyle = NAVY; ctx.font = `italic 700 32px ${serif}`;
-  ctx.fillText("Keep up the excellent work!", CX, 682);
+  ctx.fillText("Keep up the excellent work!", CX, 768);
 
   // ---------- Date (left) ----------
   ctx.textAlign = "left"; ctx.fillStyle = GOLD_TEXT; ctx.font = "700 15px Arial";
@@ -219,16 +274,24 @@ function drawCertificate(person, logo) {
   line(170, 840, 455, 840, "#9eabc0", 1);
 
   // ---------- Signatory (right) ----------
-  ctx.textAlign = "center"; ctx.fillStyle = NAVY;
-  ctx.font = `48px ${script}`; ctx.fillText(SIGNATORY, 1120, 822);
-  line(925, 840, 1315, 840, "#9eabc0", 1);
-  ctx.font = "700 19px Arial"; ctx.fillText(SIGNATORY, 1120, 868);
-  ctx.fillStyle = "#5b6b86"; ctx.font = "15px Arial";
-  ctx.fillText("AUTHORIZED SIGNATORY  |  MANYATA ENTERPRISES", 1120, 892);
+  const signBlock = (who, role, cx) => {
+    ctx.textAlign = "center"; ctx.fillStyle = NAVY;
+    const size = fitSize(who, 46, 28, 240, "400", script);
+    ctx.font = `${size}px ${script}`; ctx.fillText(who, cx, 822);
+    line(cx - 120, 840, cx + 120, 840, "#9eabc0", 1);
+    ctx.fillStyle = NAVY; ctx.font = "700 18px Arial"; ctx.fillText(who, cx, 866);
+    ctx.fillStyle = GOLD_TEXT; ctx.font = "700 13px Arial"; ctx.letterSpacing = "1.5px";
+    ctx.fillText(role.toUpperCase(), cx, 888);
+    ctx.fillStyle = "#5b6b86"; ctx.font = "600 12px Arial";
+    ctx.fillText("MANYATA ENTERPRISES", cx, 908);
+    ctx.letterSpacing = "0px";
+  };
+  signBlock(SIGNATORY, "Authorized Signatory", 1010);
+  signBlock(SECOND_SIGNATORY, SECOND_SIGNATORY_ROLE, 1320);
 
   // ---------- Seal (centered at CX, 810) ----------
   ctx.save();
-  ctx.translate(CX, 810);
+  ctx.translate(CX, 852); ctx.scale(0.8, 0.8);
   [1, -1].forEach((d) => {
     ctx.save(); ctx.scale(d, 1);
     for (let k = 0; k < 9; k += 1) {
@@ -267,7 +330,7 @@ function drawCertificate(person, logo) {
   ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.restore();
   // Trophy cup
-  ctx.save(); ctx.translate(CX, 810 - 8);
+  ctx.save(); ctx.translate(CX, 852 - 6); ctx.scale(0.8, 0.8);
   ctx.fillStyle = "#ffb45e"; ctx.strokeStyle = "#ffe0b8"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(-20, -16); ctx.lineTo(20, -16); ctx.lineTo(15, 2);
   ctx.quadraticCurveTo(0, 18, -15, 2); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -278,10 +341,10 @@ function drawCertificate(person, logo) {
   ctx.restore();
 
   // ---------- Footer ----------
-  ornamentRule(380, 1156, 928, 5);
+  ornamentRule(380, 1156, 938, 5);
   ctx.textAlign = "center"; ctx.fillStyle = "#5b6b86"; ctx.font = "600 14px Arial";
   ctx.letterSpacing = "4px";
-  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", CX, 956);
+  ctx.fillText("BUILDING A SUSTAINABLE TOMORROW", CX, 961);
   ctx.letterSpacing = "0px";
 
   return { canvas, issueDate };
@@ -332,10 +395,10 @@ export default function EmployeeCertificate({ employee, onClose }) {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    Promise.all([safeImage(`${window.location.origin}/logo.png`), loadFonts()])
-      .then(([logo]) => {
+    Promise.all([safeImage(`${window.location.origin}/logo.png`), safeImage(photoUrl(employee)), loadFonts()])
+      .then(([logo, photo]) => {
         if (!active) return;
-        const result = drawCertificate(employee, logo);
+        const result = drawCertificate(employee, logo, photo);
         canvasRef.current = result.canvas;
         setIssueDate(result.issueDate);
         setPreviewUrl(result.canvas.toDataURL("image/png"));
