@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Award, Download, Loader2, X } from "lucide-react";
+import { fetchProfileImageBlob } from "../services/api";
 
 const WIDTH = 1536;
 const HEIGHT = 1024;
@@ -42,12 +43,40 @@ async function safeImage(url) {
 
 // Employee photo URL: tries the common field names, resolves relative paths.
 function photoUrl(person) {
-  const raw = person?.photo_url || person?.photo || person?.profile_photo
+  const raw = person?.profilePhoto || person?.photo_url || person?.photo || person?.profile_photo
     || person?.profile_image || person?.profile_picture || person?.avatar || person?.image || "";
   if (!raw) return "";
   const value = String(raw);
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
   return `${window.location.origin}/${value.replace(/^\/+/, "")}`;
+}
+
+async function loadEmployeePhoto(person) {
+  const raw = person?.profilePhoto || person?.photo_url || person?.photo || person?.profile_photo
+    || person?.profile_image || person?.profile_picture || person?.avatar || person?.image || "";
+  if (!raw) return null;
+  const source = String(raw);
+  // Uploaded profile pictures are often stored as private object keys. Fetch them
+  // through the same authenticated image endpoint used by the ID card exporter.
+  if (!/^(data:|blob:)/i.test(source)) {
+    try {
+      const blob = await fetchProfileImageBlob(source);
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+      const image = new Image();
+      image.src = dataUrl;
+      await image.decode();
+      return image;
+    } catch {
+      // Public/CDN image URLs can load directly if the private image endpoint
+      // does not recognize the stored value.
+    }
+  }
+  return safeImage(photoUrl(person));
 }
 
 function loadFonts() {
@@ -395,7 +424,7 @@ export default function EmployeeCertificate({ employee, onClose }) {
   useEffect(() => {
     let active = true;
     setLoading(true); setError("");
-    Promise.all([safeImage(`${window.location.origin}/logo.png`), safeImage(photoUrl(employee)), loadFonts()])
+    Promise.all([safeImage(`${window.location.origin}/logo.png`), loadEmployeePhoto(employee), loadFonts()])
       .then(([logo, photo]) => {
         if (!active) return;
         const result = drawCertificate(employee, logo, photo);
