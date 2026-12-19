@@ -153,28 +153,27 @@ function drawCertificate(person, logo) {
   // ---------- Header: logo on the LEFT ----------
   ctx.textAlign = "left";
   if (logo) {
-    const scale = Math.min(300 / logo.width, 120 / logo.height);
+    const scale = Math.min(340 / logo.width, 138 / logo.height);
     const lw = logo.width * scale; const lh = logo.height * scale;
-    ctx.drawImage(logo, 110, 66, lw, lh);
+    ctx.drawImage(logo, 106, 62, lw, lh);
   } else {
     ctx.fillStyle = NAVY; ctx.font = "800 52px Arial"; ctx.fillText("MANYATA", 110, 135);
     ctx.fillStyle = BLUE; ctx.font = "600 15px Arial"; ctx.fillText("TRANSFORMING ENERGY SOLUTIONS", 110, 162);
   }
-  ctx.fillStyle = "#5b6b86"; ctx.font = "700 13px Arial"; ctx.letterSpacing = "4px";
-  ctx.fillText("PEOPLE  |  PURPOSE  |  EXCELLENCE", 112, 212); ctx.letterSpacing = "0px";
-  ornamentRule(110, 560, 228, 5);
+  ctx.fillStyle = "#5b6b86"; ctx.font = "700 12px Arial"; ctx.letterSpacing = "2px";
+  ctx.fillText("PEOPLE  |  PURPOSE  |  EXCELLENCE", 112, 218); ctx.letterSpacing = "0px";
+  ornamentRule(110, 420, 232, 4);
 
   // ---------- Title ----------
   ctx.textAlign = "center";
   ctx.font = `800 70px ${serif}`; ctx.letterSpacing = "14px";
   ctx.shadowColor = "rgba(9,38,90,0.2)"; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-  titleText("CERTIFICATE", CX + 7, 160, 720);
+  titleText("CERTIFICATE", CX + 57, 160, 720);
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.letterSpacing = "8px"; ctx.fillStyle = ORANGE; ctx.font = `700 24px ${serif}`;
-  ctx.fillText("OF OUTSTANDING PERFORMANCE", CX + 4, 208);
+  ctx.fillText("OF OUTSTANDING PERFORMANCE", CX + 54, 208);
   ctx.letterSpacing = "0px";
-  ornamentRule(CX - 470, CX - 330, 200, 4);
-  ornamentRule(CX + 330, CX + 470, 200, 4);
+  ornamentRule(CX + 380, CX + 500, 200, 4);
 
   // ---------- Employee ID + Designation banner (below the title) ----------
   const bx = 300, by = 240, bw = 936, bh = 80;
