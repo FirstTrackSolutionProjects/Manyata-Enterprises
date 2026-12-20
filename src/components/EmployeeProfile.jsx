@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Award, BadgeCheck, Briefcase, Building2, CalendarDays, Check, Copy, Download, Droplet, ExternalLink, FileText, GraduationCap, Hash, Heart, Landmark, Loader2, Mail, MapPin, Pencil, Phone, User } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { downloadMyEmployeeCertificate, getMyEmployeeCertificate, updateMyEmployeeProfile } from "../services/api";
+import { createEmployeeCertificatePng } from "./EmployeeCertificate";
 import JoinUsDetailsModal from "./JoinUsDetailsModal";
 import ProfileIdentityCard from "./ProfileIdentityCard";
 
@@ -35,7 +36,8 @@ export default function EmployeeProfile() {
   const [certificateDownloading, setCertificateDownloading] = useState(false);
   const [certificateError, setCertificateError] = useState("");
   const [certificatePreviewUrl, setCertificatePreviewUrl] = useState("");
-  const [certificateIsPng, setCertificateIsPng] = useState(false);
+  const [certificatePngBlob, setCertificatePngBlob] = useState(null);
+  const [certificateNeedsRepublish, setCertificateNeedsRepublish] = useState(false);
   const profile = user?.profileDetails || {};
   const nameParts = String(user?.name || "").trim().split(/\s+/).filter(Boolean);
   const submission = {
@@ -79,28 +81,41 @@ export default function EmployeeProfile() {
         }
         if (active) setCertificateStatus("published");
         try {
-          const certificate = await downloadMyEmployeeCertificate();
+          let certificate = await downloadMyEmployeeCertificate();
+          if (certificate.type !== "image/png") {
+            if (!active) return;
+            setCertificateNeedsRepublish(true);
+            certificate = await createEmployeeCertificatePng({
+              name: user?.name,
+              user_id: employeeId,
+              designation: profile.designation || user?.designation || "Employee",
+              profilePhoto: user?.profilePhoto,
+              photo_url: user?.photo_url,
+              photo: user?.photo,
+            }, result?.data?.publishedAt);
+          }
           if (!active) return;
-          setCertificateIsPng(certificate.type === "image/png");
+          setCertificatePngBlob(certificate);
           previewUrl = URL.createObjectURL(certificate);
           setCertificatePreviewUrl(previewUrl);
-        } catch { /* Keep the download action available if preview loading fails. */ }
+        } catch (error) {
+          if (active) setCertificateError(error.message || "Could not prepare your PNG certificate preview.");
+        }
       })
-      .catch(() => { if (active) setCertificateStatus("unpublished"); });
+      .catch((error) => { if (active) { setCertificateStatus("unpublished"); setCertificateError(error.message || "Could not load your certificate."); } });
     return () => {
       active = false;
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, []);
+  }, [employeeId, profile.designation, user?.name, user?.designation, user?.profilePhoto, user?.photo_url, user?.photo]);
   const downloadCertificate = async () => {
     setCertificateDownloading(true); setCertificateError("");
     try {
-      const blob = await downloadMyEmployeeCertificate();
+      const blob = certificatePngBlob || await downloadMyEmployeeCertificate();
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      const extension = blob.type === "image/png" ? "png" : "pdf";
-      anchor.download = `${employeeName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${String(employeeId || "employee").toLowerCase()}-certificate.${extension}`;
+      anchor.download = `${employeeName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${String(employeeId || "employee").toLowerCase()}-certificate.png`;
       document.body.appendChild(anchor); anchor.click(); anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
@@ -158,20 +173,16 @@ export default function EmployeeProfile() {
       </dl>
     </Section>)}
     <ProfileIdentityCard person={{ name: employeeName, id: employeeId, phone: user?.phone, designation: profile.designation || user?.designation, department: user?.department, branch: user?.branchName, bloodGroup: profile.bloodGroup || profile.blood_group || user?.bloodGroup || user?.blood_group, photo: user?.profilePhoto, kind: "Employee" }} />
+    {certificateError && certificateStatus !== "published" && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{certificateError}</p>}
     {certificateStatus === "published" && <section className="space-y-4 rounded-2xl border border-amber/30 bg-gradient-to-r from-white via-amber-50 to-white p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-4"><div className="flex items-center gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-soft text-navy"><Award size={24}/></span><div><h3 className="font-bold text-navy">Your Employee Certificate</h3><p className="mt-1 text-sm text-muted">Published by HR. View or download your official certificate.</p></div></div>
         <div className="flex flex-wrap gap-2">
           {certificatePreviewUrl && <a href={certificatePreviewUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full border border-navy/15 bg-white px-5 py-3 text-sm font-bold text-navy transition hover:bg-slate-50"><ExternalLink size={16}/>Open Certificate</a>}
-          <button type="button" onClick={downloadCertificate} disabled={certificateDownloading} className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy-light disabled:opacity-60">{certificateDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} {certificateDownloading ? "Preparing…" : certificateIsPng ? "Download PNG" : "Download Certificate"}</button>
+          <button type="button" onClick={downloadCertificate} disabled={certificateDownloading || !certificatePngBlob} className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-navy-light disabled:opacity-60">{certificateDownloading ? <Loader2 size={16} className="animate-spin"/> : <Download size={16}/>} {certificateDownloading ? "Preparing…" : "Download PNG"}</button>
         </div>
       </div>
-      {certificatePreviewUrl ? certificateIsPng
-        ? <img src={certificatePreviewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto block h-auto max-w-full rounded-xl border border-navy/10 bg-white shadow-sm" />
-        : <div className="space-y-2">
-          <p className="text-xs text-muted">This older certificate is a PDF. HR can republish it as PNG for the updated mobile preview.</p>
-          <iframe title="Published employee certificate" src={`${certificatePreviewUrl}#view=FitH`} className="mx-auto block h-[min(66vw,480px)] w-full rounded-xl border border-navy/10 bg-white shadow-sm sm:h-[min(72vh,900px)]" />
-        </div>
-        : <p className="text-sm text-muted">Loading certificate preview…</p>}
+      {certificateNeedsRepublish && <p className="text-xs text-muted">This certificate is shown as a mobile-friendly PNG preview. HR will update the stored certificate to PNG when it is republished or emailed.</p>}
+      {certificatePreviewUrl ? <img src={certificatePreviewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto block h-auto max-w-full rounded-xl border border-navy/10 bg-white shadow-sm" /> : <p className="text-sm text-muted">Loading certificate preview…</p>}
       {certificateError && <p role="alert" className="text-sm text-red-700">{certificateError}</p>}
     </section>}
     {profile.description && <Section title="About">

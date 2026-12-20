@@ -109,7 +109,7 @@ function loadFonts() {
   });
 }
 
-function drawCertificate(person, logo, photo) {
+function drawCertificate(person, logo, photo, issuedAt) {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -126,7 +126,7 @@ function drawCertificate(person, logo, photo) {
   const ORANGE = "#e0701e";
   const issueDate = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata", day: "2-digit", month: "long", year: "numeric",
-  }).format(new Date());
+  }).format(issuedAt ? new Date(issuedAt) : new Date());
 
   // ---------- Palette & helpers ----------
   const accent = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
@@ -420,6 +420,16 @@ async function toBlob(canvas, type, quality) {
   return blob;
 }
 
+export async function createEmployeeCertificatePng(person, issuedAt) {
+  await loadFonts();
+  const [logo, photo] = await Promise.all([
+    safeImage(`${window.location.origin}/logo.png`),
+    loadEmployeePhoto(person),
+  ]);
+  const { canvas } = drawCertificate(person, logo, photo, issuedAt);
+  return toBlob(canvas, "image/png");
+}
+
 async function createCertificatePdf(canvas) {
   const jpeg = await toBlob(canvas, "image/jpeg", 0.96);
   const imageBytes = new Uint8Array(await jpeg.arrayBuffer());
@@ -525,6 +535,11 @@ export default function EmployeeCertificate({ employee, onClose }) {
     if (!published || !employee?.id) return;
     setManagerAction("email"); setError(""); setNotice("");
     try {
+      if (publishedMimeType && publishedMimeType !== "image/png") {
+        const png = await toBlob(canvasRef.current, "image/png");
+        await publishEmployeeCertificate(employee.id, png);
+        setPublishedMimeType("image/png");
+      }
       const result = await sendEmployeeCertificateEmail(employee.id);
       setNotice(result?.message || `Certificate sent to ${employee.email || "the employee"}.`);
     } catch (err) {
