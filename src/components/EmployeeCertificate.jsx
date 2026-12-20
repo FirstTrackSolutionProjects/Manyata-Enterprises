@@ -456,6 +456,7 @@ export default function EmployeeCertificate({ employee, onClose }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [published, setPublished] = useState(false);
+  const [publishedMimeType, setPublishedMimeType] = useState("");
   const [managerAction, setManagerAction] = useState("");
   const canManageCertificate = user?.role === "owner" || isHrEmployee(user);
   const employeeName = employee?.name || "Employee";
@@ -481,8 +482,12 @@ export default function EmployeeCertificate({ employee, onClose }) {
     let active = true;
     if (!canManageCertificate || !employee?.id) return () => { active = false; };
     getEmployeeCertificateStatus(employee.id)
-      .then((result) => { if (active) setPublished(Boolean(result?.data?.published)); })
-      .catch(() => { if (active) setPublished(false); });
+      .then((result) => {
+        if (!active) return;
+        setPublished(Boolean(result?.data?.published));
+        setPublishedMimeType(result?.data?.mimeType || "");
+      })
+      .catch(() => { if (active) { setPublished(false); setPublishedMimeType(""); } });
     return () => { active = false; };
   }, [canManageCertificate, employee?.id]);
 
@@ -506,9 +511,10 @@ export default function EmployeeCertificate({ employee, onClose }) {
     if (!canvasRef.current || !employee?.id) return;
     setManagerAction("publish"); setError(""); setNotice("");
     try {
-      const pdf = await createCertificatePdf(canvasRef.current);
-      const result = await publishEmployeeCertificate(employee.id, pdf);
+      const png = await toBlob(canvasRef.current, "image/png");
+      const result = await publishEmployeeCertificate(employee.id, png);
       setPublished(true);
+      setPublishedMimeType("image/png");
       setNotice(result?.message || "Certificate is now published on the employee profile.");
     } catch (err) {
       setError(err.message || "Could not publish the certificate.");
@@ -536,6 +542,7 @@ export default function EmployeeCertificate({ employee, onClose }) {
         {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         {notice && <p role="status" className="mb-3 flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800"><CheckCircle2 size={17}/>{notice}</p>}
         {canManageCertificate && published && <p className="mb-3 text-xs font-semibold text-emerald-800">Published: this certificate is available in the employee profile.</p>}
+        {canManageCertificate && published && publishedMimeType && publishedMimeType !== "image/png" && <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">This is an older PDF certificate. Click <strong>Republish</strong> to replace it with the PNG used in employee profiles and email attachments.</p>}
         {loading ? <div className="flex min-h-72 items-center justify-center gap-3 text-sm font-semibold text-muted"><Loader2 className="animate-spin"/>Preparing certificate…</div> : previewUrl && <img src={previewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto h-auto w-full rounded-xl bg-white shadow-xl" />}
       </div>
     </section>

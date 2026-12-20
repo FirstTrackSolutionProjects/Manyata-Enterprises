@@ -51,12 +51,12 @@ export const getTodaysEmployeeBirthdays = () => apiFetch("/auth/employees/birthd
 export const getMyEmployeeCertificate = () => apiFetch("/employee-certificates/my");
 export const getEmployeeCertificateStatus = (employeeId) => apiFetch(`/admin/employees/${encodeURIComponent(employeeId)}/certificate`);
 export const sendEmployeeCertificateEmail = (employeeId) => apiFetch(`/admin/employees/${encodeURIComponent(employeeId)}/certificate/email`, { method: "POST", body: JSON.stringify({}) });
-export const publishEmployeeCertificate = async (employeeId, pdfBlob) => {
+export const publishEmployeeCertificate = async (employeeId, certificateBlob) => {
   const response = await fetch(`${API_URL}/admin/employees/${encodeURIComponent(employeeId)}/certificate`, {
     method: "PUT",
     credentials: "include",
-    headers: { "Content-Type": "application/pdf" },
-    body: pdfBlob,
+    headers: { "Content-Type": "image/png" },
+    body: certificateBlob,
   });
   let data = null;
   try { data = await response.json(); } catch { /* server may return a non-JSON error */ }
