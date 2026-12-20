@@ -166,8 +166,11 @@ export default function EmployeeProfile() {
         </div>
       </div>
       {certificatePreviewUrl ? certificateIsPng
-        ? <img src={certificatePreviewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto block h-auto w-full rounded-xl border border-navy/10 bg-white shadow-sm" />
-        : <iframe title="Published employee certificate" src={certificatePreviewUrl} className="h-[min(72vh,900px)] w-full rounded-xl border border-navy/10 bg-white shadow-sm" />
+        ? <img src={certificatePreviewUrl} alt={`Employee certificate for ${employeeName}`} className="mx-auto block h-auto max-w-full rounded-xl border border-navy/10 bg-white shadow-sm" />
+        : <div className="space-y-2">
+          <p className="text-xs text-muted">This older certificate is a PDF. HR can republish it as PNG for the updated mobile preview.</p>
+          <iframe title="Published employee certificate" src={`${certificatePreviewUrl}#view=FitH`} className="mx-auto block h-[min(66vw,480px)] w-full rounded-xl border border-navy/10 bg-white shadow-sm sm:h-[min(72vh,900px)]" />
+        </div>
         : <p className="text-sm text-muted">Loading certificate preview…</p>}
       {certificateError && <p role="alert" className="text-sm text-red-700">{certificateError}</p>}
     </section>}
