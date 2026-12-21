@@ -60,16 +60,19 @@ const partnerStateLabel = (person) => {
 const buildFields = (person) => {
   const isPartner = person?.kind === "Partner";
   const isSalesExecutive = person?.kind === "Sales Executive";
+  if (isSalesExecutive) return [
+    { icon: "phone", label: "Mob", value: person?.phone },
+    { icon: "id", label: "Sales Exec ID", value: person?.id },
+    { icon: "briefcase", label: "Designation", value: person?.designation || "Sales Executive" },
+    { icon: "briefcase", label: "District / City", value: [person?.district, person?.city].filter(Boolean).join(" / ") },
+    { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
+  ].filter((row) => row.value);
   return [
     { icon: "phone", label: "Mob", value: person?.phone },
     { icon: "id", label: isPartner ? "Partner ID" : isSalesExecutive ? "Sales Exec ID" : "Emp ID", value: person?.id },
     isPartner
       ? { icon: "briefcase", label: "Type", value: "Partner" }
       : { icon: "briefcase", label: "Designation", value: person?.designation || "Employee" },
-    ...(isSalesExecutive ? [
-      { icon: "briefcase", label: "Dept", value: person?.department || "Sales" },
-      { icon: "briefcase", label: "State", value: person?.state },
-    ] : []),
     ...(isPartner ? [
       { icon: "briefcase", label: "Dept", value: partnerDepartment(person) },
       { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
@@ -205,43 +208,48 @@ async function renderIdentityCards(person, initials, mimeType) {
   poly([[CW, 100], [CW - 110, 160], [CW, 220]], ORANGE);
   poly([[CW, 117], [CW - 110, 160], [CW, 203]], NAVY);
 
-  ctx.beginPath(); ctx.arc(180, 160, 77, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
+  const isSalesExecutive = person?.kind === "Sales Executive";
+  const photoCenterY = isSalesExecutive ? 137 : 160;
+  const photoRadius = isSalesExecutive ? 57 : 72;
+  ctx.beginPath(); ctx.arc(180, photoCenterY, photoRadius + 5, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
   ctx.save();
-  ctx.beginPath(); ctx.arc(180, 160, 72, 0, Math.PI * 2); ctx.clip();
+  ctx.beginPath(); ctx.arc(180, photoCenterY, photoRadius, 0, Math.PI * 2); ctx.clip();
   if (portrait) {
     const side = Math.min(portrait.width, portrait.height);
-    ctx.drawImage(portrait, (portrait.width - side) / 2, (portrait.height - side) / 2, side, side, 108, 88, 144, 144);
+    const photoDiameter = photoRadius * 2;
+    ctx.drawImage(portrait, (portrait.width - side) / 2, (portrait.height - side) / 2, side, side, 180 - photoRadius, photoCenterY - photoRadius, photoDiameter, photoDiameter);
   } else {
-    ctx.fillStyle = "#fff2dc"; ctx.fillRect(108, 88, 144, 144);
-    centerText(initials, 180, 172, `900 40px ${FONT}`, "#0b356d");
+    ctx.fillStyle = "#fff2dc"; ctx.fillRect(180 - photoRadius, photoCenterY - photoRadius, photoRadius * 2, photoRadius * 2);
+    centerText(initials, 180, photoCenterY + 12, `900 ${isSalesExecutive ? 32 : 40}px ${FONT}`, "#0b356d");
   }
   ctx.restore();
-  ctx.beginPath(); ctx.arc(180, 160, 70.75, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = "#2b3a63"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(180, photoCenterY, photoRadius - 1.25, 0, Math.PI * 2); ctx.lineWidth = 2.5; ctx.strokeStyle = "#2b3a63"; ctx.stroke();
 
   const cardName = person?.name || "Team Member";
   let nameSize = 26;
   ctx.font = `700 ${nameSize}px ${FONT}`;
   while (nameSize > 16 && ctx.measureText(cardName).width > 316) { nameSize -= 1; ctx.font = `700 ${nameSize}px ${FONT}`; }
-  centerText(cardName, 180, 257, `700 ${nameSize}px ${FONT}`, INK);
-  drawRule(0, 270, 120);
+  centerText(cardName, 180, isSalesExecutive ? 216 : 257, `700 ${isSalesExecutive ? Math.min(nameSize, 23) : nameSize}px ${FONT}`, INK);
+  drawRule(0, isSalesExecutive ? 228 : 270, 120);
 
-  let rowTop = 276;
+  let rowTop = isSalesExecutive ? 237 : 276;
+  const rowHeight = isSalesExecutive ? 27 : 26;
   buildFields(person).forEach((row) => {
-    const cy = rowTop + 13;
+    const cy = rowTop + rowHeight / 2;
     ctx.beginPath(); ctx.arc(47, cy, 11, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
     drawIcon(ctx, row.icon, 47, cy, 12, "#ffffff");
-    ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
+    ctx.font = `800 ${isSalesExecutive ? 10.5 : 12.5}px ${FONT}`; ctx.fillStyle = LABEL;
     ctx.fillText(row.label, 66, cy + 4.5);
     const colonX = 66 + ctx.measureText(row.label).width + 7;
     ctx.fillText(":", colonX, cy + 4.5);
-    ctx.font = `700 12.5px ${FONT}`; ctx.fillStyle = "#3a3a3a";
+    ctx.font = `700 ${isSalesExecutive ? 10.5 : 12.5}px ${FONT}`; ctx.fillStyle = "#3a3a3a";
     const valueX = colonX + 10;
     ctx.fillText(ellipsize(row.value, Math.max(80, 324 - valueX)), valueX, cy + 4.5);
     ctx.strokeStyle = "#cfd3da"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(66, rowTop + 26); ctx.lineTo(324, rowTop + 26); ctx.stroke();
-    rowTop += 26;
+    ctx.beginPath(); ctx.moveTo(66, rowTop + rowHeight); ctx.lineTo(324, rowTop + rowHeight); ctx.stroke();
+    rowTop += rowHeight;
   });
-  if (person?.kind !== "Partner") {
+  if (person?.kind !== "Partner" && !isSalesExecutive) {
     const cy = rowTop + 13;
     drawIcon(ctx, "drop", 47, cy, 18, "#d62828", "#d62828");
     ctx.font = `800 12.5px ${FONT}`; ctx.fillStyle = LABEL;
@@ -268,7 +276,11 @@ async function renderIdentityCards(person, initials, mimeType) {
 
   ctx.font = `600 11px ${FONT}`; ctx.fillStyle = "#2c3e6b";
   let textY = 166;
-  ABOUT_TEXT.forEach((paragraph) => {
+  const backText = isSalesExecutive ? [
+    `Email: ${person?.email || ""}`,
+    `Address: ${[person?.address, person?.city, person?.district, person?.state].filter(Boolean).join(", ").slice(0, 145)}${String(person?.address || "").length > 100 ? "…" : ""}`,
+  ] : ABOUT_TEXT;
+  backText.forEach((paragraph) => {
     wrapLines(paragraph, 300).forEach((line) => { ctx.fillText(line, bx + 30, textY); textY += 16; });
     textY += 4;
   });
@@ -284,9 +296,13 @@ async function renderIdentityCards(person, initials, mimeType) {
   ctx.fillStyle = "#ffffff"; ctx.fillRect(bx, 464, CW, 36);
   ctx.restore();
   const branchAddress = getBranchAddress(person);
-  if (branchAddress) centerText(branchAddress, bx + 180, 410, `700 10px ${FONT}`, "#ffffff");
-  centerText(COMPANY_WEBSITE, bx + 180, branchAddress ? 430 : 431, `700 12px ${FONT}`, "#ffffff");
-  centerText(COMPANY_MOBILE, bx + 180, branchAddress ? 450 : 453, `700 12px ${FONT}`, "#ffffff");
+  if (isSalesExecutive && person?.validUntil) {
+    const dateLabel = (value) => new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    centerText(`ISSUED ${dateLabel(person.issuedAt)} · VALID UNTIL ${dateLabel(person.validUntil)}`, bx + 180, 410, `800 9px ${FONT}`, "#ffffff");
+  }
+  if (branchAddress) centerText(branchAddress, bx + 180, isSalesExecutive ? 425 : 410, `700 10px ${FONT}`, "#ffffff");
+  centerText(COMPANY_WEBSITE, bx + 180, branchAddress || isSalesExecutive ? 438 : 431, `700 12px ${FONT}`, "#ffffff");
+  centerText(COMPANY_MOBILE, bx + 180, branchAddress || isSalesExecutive ? 454 : 453, `700 12px ${FONT}`, "#ffffff");
   centerText("THANK YOU FOR BEING A PART OF MANYATA FAMILY", bx + 180, 485, `700 10px ${FONT}`, LABEL);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mimeType, 0.94));
@@ -483,6 +499,19 @@ export default function ProfileIdentityCard({ person, className = "", allowDownl
       .profile-id-contact { top:41.2em; left:0; right:0; height:4.8em; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6em; color:#fff; }
       .profile-id-contact-with-address { top:40.2em; height:5.8em; gap:.35em; }
       .profile-id-contact span { font-size:1.15em; line-height:1.2; font-weight:700; }
+      .profile-id-sales-executive.profile-id-front .profile-id-photo { top:7.5em; width:11em; height:11em; margin-left:-5.5em !important; }
+      .profile-id-sales-executive.profile-id-front .profile-id-name { top:18.5em; height:2.6em; line-height:2.6em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-name span { font-size:2.3em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-rule { top:21em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-fields { top:22em; left:2.1em; right:2.1em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-row { height:2.35em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-row b { width:6.7em; font-size:1.05em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-row-designation b { width:7em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-row i,
+      .profile-id-sales-executive.profile-id-front .profile-id-val { font-size:1.05em; }
+      .profile-id-sales-executive.profile-id-back .profile-id-about { max-height:11em; overflow:hidden; }
+      .profile-id-sales-executive.profile-id-back .profile-id-about p { overflow-wrap:anywhere; font-size:1em; }
+      .profile-id-sales-executive.profile-id-back .profile-id-contact { top:40em; height:6em; gap:.25em; }
       .profile-id-thank { left:0; right:0; bottom:0; height:3.6em; line-height:3.6em; background:#fff; text-align:center; font-weight:700; color:#1f2a4d; }
 
       @media (max-width: 760px) { .profile-id-pair { grid-template-columns:1fr; } .profile-id-cell { width:min(100%,360px); margin:0 auto; } }
@@ -500,12 +529,12 @@ export default function ProfileIdentityCard({ person, className = "", allowDownl
     <div className="profile-id-print-root">
       <div className="profile-id-head mb-3 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-bold text-navy">Manyata ID Card</h3><p className="text-xs text-muted">Front and back · ID: {person?.id || "—"}</p></div>
-        {(canDownload || allowShare) && <div className="profile-id-download flex flex-wrap items-center gap-2">{canDownload && <><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button></>}{allowShare && <button type="button" onClick={shareCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"><Share2 size={13}/>WhatsApp</button>}</div>}
+        {(canDownload || allowShare) && <div className="profile-id-download flex flex-wrap items-center gap-2">{canDownload && <><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button><button type="button" onClick={() => downloadImage("jpg")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>JPG</button><button type="button" onClick={downloadCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-navy px-3 py-2 text-xs font-bold text-white disabled:opacity-60"><Download size={13}/>PDF</button></>}{allowShare && <button type="button" onClick={shareCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"><Share2 size={13}/>WhatsApp</button>}</div>}
       </div>
       {exportError && <p role="alert" className="mb-3 text-xs font-semibold text-red-700">{exportError}</p>}
       <div className="profile-id-pair">
         <div className="profile-id-cell">
-          <article className="profile-id-card profile-id-front">
+          <article className={`profile-id-card profile-id-front${person?.kind === "Sales Executive" ? " profile-id-sales-executive" : ""}`}>
             <div className="profile-id-foot" />
             <span className="profile-id-sw profile-id-sw-l" />
             <span className="profile-id-sw profile-id-sw-r" />
@@ -521,7 +550,7 @@ export default function ProfileIdentityCard({ person, className = "", allowDownl
                   <span className="profile-id-ico"><Icon /></span><b>{row.label}</b><i>:</i><span className="profile-id-val">{row.value}</span>
                 </div>;
               })}
-              {person?.kind !== "Partner" && <div className="profile-id-row profile-id-blood">
+              {person?.kind !== "Partner" && person?.kind !== "Sales Executive" && <div className="profile-id-row profile-id-blood">
                 <span className="profile-id-ico"><Droplet /></span><b>Blood Group</b><i>:</i><span className="profile-id-val">{bloodGroup || "Not provided"}</span>
               </div>}
             </div>
@@ -530,18 +559,22 @@ export default function ProfileIdentityCard({ person, className = "", allowDownl
           </article>
         </div>
         <div className="profile-id-cell">
-          <article className="profile-id-card profile-id-back">
+          <article className={`profile-id-card profile-id-back${person?.kind === "Sales Executive" ? " profile-id-sales-executive" : ""}`}>
             <div className="profile-id-foot" />
             <img className="profile-id-logo" src="/logo.png" alt="Manyata Enterprises" />
             <div className="profile-id-tag"><span>TRANSFORMING ENERGY SOLUTIONS</span></div>
             <div className="profile-id-rule profile-id-rule-back" />
             <div className="profile-id-pill profile-id-pill-about"><span>ABOUT CARD</span></div>
-            <div className="profile-id-about">{ABOUT_TEXT.map((line) => <p key={line}>{line}</p>)}</div>
+            <div className="profile-id-about">{(person?.kind === "Sales Executive" ? [
+              `Email: ${person?.email || ""}`,
+              `Address: ${[person?.address, person?.city, person?.district, person?.state].filter(Boolean).join(", ").slice(0, 145)}${String(person?.address || "").length > 100 ? "…" : ""}`,
+            ] : ABOUT_TEXT).map((line) => <p key={line}>{line}</p>)}</div>
             <div className="profile-id-hr" />
             <div className="profile-id-pill profile-id-pill-sign"><span>AUTHORIZED SIGNATURE</span></div>
             <div className="profile-id-sig"><span>{SIGNATORY}</span></div>
             <div className="profile-id-signatory"><span>(Authorized Signatory)</span></div>
             <div className={`profile-id-contact${getBranchAddress(person) ? " profile-id-contact-with-address" : ""}`}>
+              {person?.kind === "Sales Executive" && person?.validUntil && <span>ISSUED {new Date(`${String(person.issuedAt).slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })} · VALID UNTIL {new Date(`${String(person.validUntil).slice(0, 10)}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}</span>}
               {getBranchAddress(person) && <span>{getBranchAddress(person)}</span>}
               <span>{COMPANY_WEBSITE}</span>
               <span>{COMPANY_MOBILE}</span>

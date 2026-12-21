@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, BadgeCheck, Briefcase, Building2, CalendarDays, Check, Clock, Copy, ExternalLink, Download, FileText, Hash, KeyRound, Landmark, Loader2, Mail, MapPin, Pencil, Phone, Send, ShieldCheck, User, Wallet, Zap } from "lucide-react";
 import PartnerDetailsModal from "../components/PartnerDetailsModal";
 import ProfileIdentityCard from "../components/ProfileIdentityCard";
+import PartnerSalesExecutiveHistory from "../components/PartnerSalesExecutiveHistory";
 import { useAuth } from "../contexts/AuthContext";
 import { partnerLocationLabel } from "../constants/serviceLocations";
 import { isHrEmployee } from "../utils/employeeRoles";
@@ -340,6 +341,7 @@ export default function PartnerDetail() {
       </div>
 
       <ProfileIdentityCard person={{ name: partner.contact_name || partner.company_name, id: partner.partner_login_id || partner.user_id || `PTR-${String(partner.id).padStart(5, "0")}`, phone: partner.phone, designation: partner.company_name, department: partnerTypeLabel, branch: [partner.city, partner.state].filter(Boolean).join(", "), state: partner.state, photo: partner.documentUrls?.Photo, kind: "Partner" }} />
+      {canEditPartner && <PartnerSalesExecutiveHistory partnerId={partner.id} partnerName={partner.company_name || partner.contact_name || `Partner ${partner.id}`} />}
       {error && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3.5 text-sm text-green-800">{notice}</p>}
       {editOpen && <PartnerDetailsModal partner={partner} editing isOwner={canEditPartner} onClose={() => setEditOpen(false)} onEdit={() => {}} onSaved={async () => { setEditOpen(false); await load(); }} />}

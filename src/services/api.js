@@ -438,6 +438,7 @@ export const updatePartnerDashboardAccess = (id, applications, salesExecutiveCar
 export const getMySalesExecutives = () => apiFetch("/partners/my-sales-executives");
 export const createMySalesExecutive = (payload) => apiFetch("/partners/my-sales-executives", { method: "POST", body: JSON.stringify(payload) });
 export const deleteMySalesExecutive = (id) => apiFetch(`/partners/my-sales-executives/${id}`, { method: "DELETE" });
+export const getPartnerSalesExecutiveHistory = (partnerId) => apiFetch(`/admin/partners/${partnerId}/sales-executives`);
 export const getMyPartnerApplications = (params = {}) => {
   const query = new URLSearchParams(params);
   return apiFetch(`/partners/my-applications?${query.toString()}`);
