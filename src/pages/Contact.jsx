@@ -105,7 +105,7 @@ const officeLocations = [
   },
   {
     label: "Rourkela Branch",
-    address: "Bisra Road, Near Arundhati Jewellers, Rourkela, Sundargarh, Odisha - 770036",
+    address: "Bisra Road, Near Arundhati Jewellers, Rourkela, Sundargarh, Odisha - 769001",
     phones: ["7077720111", "8114721300"],
   },
   {
