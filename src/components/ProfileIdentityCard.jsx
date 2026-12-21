@@ -62,7 +62,7 @@ const buildFields = (person) => {
   const isSalesExecutive = person?.kind === "Sales Executive";
   if (isSalesExecutive) return [
     { icon: "phone", label: "Mob", value: person?.phone },
-    { icon: "id", label: "Sales Exec ID", value: person?.id },
+    { icon: "id", label: "ID", value: person?.id },
     { icon: "briefcase", label: "Designation", value: person?.designation || "Sales Executive" },
     { icon: "briefcase", label: "District / City", value: [person?.district, person?.city].filter(Boolean).join(" / ") },
     { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
@@ -209,8 +209,8 @@ async function renderIdentityCards(person, initials, mimeType) {
   poly([[CW, 117], [CW - 110, 160], [CW, 203]], NAVY);
 
   const isSalesExecutive = person?.kind === "Sales Executive";
-  const photoCenterY = isSalesExecutive ? 137 : 160;
-  const photoRadius = isSalesExecutive ? 57 : 72;
+  const photoCenterY = isSalesExecutive ? 145 : 160;
+  const photoRadius = isSalesExecutive ? 48 : 72;
   ctx.beginPath(); ctx.arc(180, photoCenterY, photoRadius + 5, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
   ctx.save();
   ctx.beginPath(); ctx.arc(180, photoCenterY, photoRadius, 0, Math.PI * 2); ctx.clip();
@@ -499,12 +499,14 @@ export default function ProfileIdentityCard({ person, className = "", allowDownl
       .profile-id-contact { top:41.2em; left:0; right:0; height:4.8em; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.6em; color:#fff; }
       .profile-id-contact-with-address { top:40.2em; height:5.8em; gap:.35em; }
       .profile-id-contact span { font-size:1.15em; line-height:1.2; font-weight:700; }
-      .profile-id-sales-executive.profile-id-front .profile-id-photo { top:7.5em; width:11em; height:11em; margin-left:-5.5em !important; }
-      .profile-id-sales-executive.profile-id-front .profile-id-name { top:18.5em; height:2.6em; line-height:2.6em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-logo { top:.6em; height:6em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-tag { top:6.7em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-photo { top:8.1em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-name { top:19.2em; height:2.6em; line-height:2.6em; }
       .profile-id-sales-executive.profile-id-front .profile-id-name span { font-size:2.3em; }
-      .profile-id-sales-executive.profile-id-front .profile-id-rule { top:21em; }
-      .profile-id-sales-executive.profile-id-front .profile-id-fields { top:22em; left:2.1em; right:2.1em; }
-      .profile-id-sales-executive.profile-id-front .profile-id-row { height:2.35em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-rule { top:21.8em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-fields { top:22.8em; left:2.1em; right:2.1em; }
+      .profile-id-sales-executive.profile-id-front .profile-id-row { height:2.25em; }
       .profile-id-sales-executive.profile-id-front .profile-id-row b { width:6.7em; font-size:1.05em; }
       .profile-id-sales-executive.profile-id-front .profile-id-row-designation b { width:7em; }
       .profile-id-sales-executive.profile-id-front .profile-id-row i,
