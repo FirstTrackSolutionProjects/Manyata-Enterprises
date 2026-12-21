@@ -7,6 +7,7 @@ import {
 import DashboardLayout from "../components/DashboardLayout";
 import DashboardWelcome from "../components/DashboardWelcome";
 import ProfileIdentityCard from "../components/ProfileIdentityCard";
+import PartnerSalesExecutiveCards from "../components/PartnerSalesExecutiveCards";
 import { useAuth } from "../contexts/AuthContext";
 import { fileUrl, getMyCommissionPayouts, getMyPartnerApplications, getMyPartnerHierarchy, setMyChildPartnerCommission } from "../services/api";
 import { hasActionPermission } from "../utils/permissions";
@@ -128,6 +129,7 @@ export default function PartnerDashboard() {
   const [hierarchy, setHierarchy] = useState([]);
   const [incomingCommission, setIncomingCommission] = useState(null);
   const [partnerProfile, setPartnerProfile] = useState(null);
+  const [salesExecutiveCardsPublished, setSalesExecutiveCardsPublished] = useState(false);
   const [districtBranches, setDistrictBranches] = useState([]);
   const [commissionDrafts, setCommissionDrafts] = useState({});
   const [savingCommissionId, setSavingCommissionId] = useState(null);
@@ -187,6 +189,7 @@ export default function PartnerDashboard() {
       if (!active) return;
       const children = response.data.children || [];
       setPartnerProfile(response.data.partner || null);
+      setSalesExecutiveCardsPublished(response.data.salesExecutiveCardsEnabled === true);
       setDistrictBranches(response.data.branches || []);
       setHierarchy(children);
       setIncomingCommission(response.data.partner?.incoming_commission || null);
@@ -341,6 +344,8 @@ export default function PartnerDashboard() {
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {kpis.map((kpi) => <KpiTile key={kpi.label} {...kpi} />)}
           </div>
+
+          {(salesExecutiveCardsPublished || hasActionPermission(user, "sales_executive_cards", "view")) && <PartnerSalesExecutiveCards defaultState={partnerProfile?.state || ""} />}
 
           <div className="grid items-start gap-5 xl:grid-cols-3">
             {/* Your partners: one simple card per direct partner */}

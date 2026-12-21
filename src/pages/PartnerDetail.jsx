@@ -103,12 +103,14 @@ export default function PartnerDetail() {
   const [resettingLogin, setResettingLogin] = useState(false);
   const [savingDashboardAccess, setSavingDashboardAccess] = useState(false);
   const [applicationsAccess, setApplicationsAccess] = useState(false);
+  const [salesExecutiveCardsAccess, setSalesExecutiveCardsAccess] = useState(false);
 
   const load = async () => {
     try {
       const response = await getPartnerDetail(id);
       setPartner(response.data.partner);
       setApplicationsAccess(readPermissions(response.data.partner.partner_permissions).includes("applications"));
+      setSalesExecutiveCardsAccess(readPermissions(response.data.partner.partner_permissions).includes("sales_executive_cards"));
       setHistory(response.data.history || []);
       setNewStatus(response.data.partner.status);
       setError("");
@@ -196,8 +198,8 @@ export default function PartnerDetail() {
     setError("");
     setNotice("");
     try {
-      await updatePartnerDashboardAccess(id, applicationsAccess);
-      setNotice(applicationsAccess ? "Applications access granted. The partner can see applications assigned to them." : "Applications access removed.");
+      await updatePartnerDashboardAccess(id, applicationsAccess, salesExecutiveCardsAccess);
+      setNotice("Partner dashboard access updated.");
       await load();
     } catch (err) {
       setError(err.message || "Could not update partner dashboard access.");
@@ -425,12 +427,17 @@ export default function PartnerDetail() {
               </div>
             </div>
           </SideCard>
-          {isOwner && ["super_vendor", "vendor", "sub_vendor", "dealer"].includes(partner.partner_type) && <SideCard icon={KeyRound} title="Partner Dashboard Access" subtitle="Granted partners can only see applications assigned to their own partner name.">
+          {canEditPartner && ["super_vendor", "vendor", "sub_vendor", "dealer"].includes(partner.partner_type) && <SideCard icon={KeyRound} title="Partner Dashboard Access" subtitle="Choose which dashboard features this partner can use.">
             {partner.partner_login_id ? <>
               <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-navy/10 bg-offwhite px-4 py-3 transition hover:border-amber/60">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-navy/10 bg-white text-amber"><FileText size={16} /></span>
                 <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-navy">Applications</span><span className="block text-xs text-muted">View applications assigned to them</span></span>
                 <input type="checkbox" checked={applicationsAccess} onChange={(event) => setApplicationsAccess(event.target.checked)} className="h-5 w-5 shrink-0 cursor-pointer accent-amber" />
+              </label>
+              <label className="mt-2 flex cursor-pointer items-center gap-3 rounded-xl border border-navy/10 bg-offwhite px-4 py-3 transition hover:border-amber/60">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-navy/10 bg-white text-amber"><User size={16} /></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-navy">Sales Executive ID Cards</span><span className="block text-xs text-muted">Let this partner create, download and share their sales team cards</span></span>
+                <input type="checkbox" checked={salesExecutiveCardsAccess} onChange={(event) => setSalesExecutiveCardsAccess(event.target.checked)} className="h-5 w-5 shrink-0 cursor-pointer accent-amber" />
               </label>
               <button onClick={saveDashboardAccess} disabled={savingDashboardAccess || !["approved", "active"].includes(partner.status)} className={`${BTN_PRIMARY} mt-4`}>{savingDashboardAccess ? "Saving..." : "Save Access"}</button>
             </> : <div className="rounded-xl border border-dashed border-navy/15 px-4 py-6 text-center"><span className="mx-auto grid h-10 w-10 place-items-center rounded-full bg-amber-soft text-amber"><KeyRound size={18} /></span><p className="mt-2 text-xs text-muted">Create the partner login first to manage dashboard access.</p></div>}

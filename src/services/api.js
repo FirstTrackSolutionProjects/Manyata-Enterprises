@@ -430,11 +430,14 @@ export const updatePartnerStatus = (id, status, note = "") =>
   });
 export const resetPartnerPassword = (id) =>
   apiFetch(`/admin/partners/${id}/reset-password`, { method: "POST" });
-export const updatePartnerDashboardAccess = (id, applications) =>
+export const updatePartnerDashboardAccess = (id, applications, salesExecutiveCards = false) =>
   apiFetch(`/admin/partners/${id}/dashboard-access`, {
     method: "PUT",
-    body: JSON.stringify({ applications }),
+    body: JSON.stringify({ applications, salesExecutiveCards }),
   });
+export const getMySalesExecutives = () => apiFetch("/partners/my-sales-executives");
+export const createMySalesExecutive = (payload) => apiFetch("/partners/my-sales-executives", { method: "POST", body: JSON.stringify(payload) });
+export const deleteMySalesExecutive = (id) => apiFetch(`/partners/my-sales-executives/${id}`, { method: "DELETE" });
 export const getMyPartnerApplications = (params = {}) => {
   const query = new URLSearchParams(params);
   return apiFetch(`/partners/my-applications?${query.toString()}`);

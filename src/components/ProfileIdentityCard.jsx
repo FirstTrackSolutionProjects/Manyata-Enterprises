@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, IdCard, Phone, Briefcase, Droplet, Sun } from "lucide-react";
+import { Download, IdCard, Phone, Briefcase, Droplet, Sun, Share2 } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { isTejashHrEmployee } from "../utils/employeeRoles";
 import { fetchProfileImageBlob } from "../services/api";
@@ -59,12 +59,17 @@ const partnerStateLabel = (person) => {
 
 const buildFields = (person) => {
   const isPartner = person?.kind === "Partner";
+  const isSalesExecutive = person?.kind === "Sales Executive";
   return [
     { icon: "phone", label: "Mob", value: person?.phone },
-    { icon: "id", label: isPartner ? "Partner ID" : "Emp ID", value: person?.id },
+    { icon: "id", label: isPartner ? "Partner ID" : isSalesExecutive ? "Sales Exec ID" : "Emp ID", value: person?.id },
     isPartner
       ? { icon: "briefcase", label: "Type", value: "Partner" }
       : { icon: "briefcase", label: "Designation", value: person?.designation || "Employee" },
+    ...(isSalesExecutive ? [
+      { icon: "briefcase", label: "Dept", value: person?.department || "Sales" },
+      { icon: "briefcase", label: "State", value: person?.state },
+    ] : []),
     ...(isPartner ? [
       { icon: "briefcase", label: "Dept", value: partnerDepartment(person) },
       { icon: "briefcase", label: "State", value: partnerStateLabel(person) },
@@ -119,7 +124,7 @@ async function renderIdentityCards(person, initials, mimeType) {
   const width = CW * 2 + 20;
   const [logo, portrait] = await Promise.all([
     loadSafeImage(`${window.location.origin}/logo.png`),
-    loadSafeImage(person?.photo, fetchProfileImageBlob),
+    loadSafeImage(person?.photo, String(person?.photo || "").startsWith("data:") ? null : fetchProfileImageBlob),
   ]);
   const canvas = document.createElement("canvas");
   canvas.width = width * scale;
@@ -339,11 +344,11 @@ async function createIdentityCardPdf(person, initials) {
   return new Blob(parts, { type: "application/pdf" });
 }
 
-export default function ProfileIdentityCard({ person, className = "" }) {
+export default function ProfileIdentityCard({ person, className = "", allowDownload = false, allowShare = false }) {
   const { user } = useAuth();
   const [printing, setPrinting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const canDownload = user?.role === "owner" || isTejashHrEmployee(user);
+  const canDownload = allowDownload || user?.role === "owner" || isTejashHrEmployee(user);
   const name = person?.name || "Team Member";
   const bloodGroup = person?.bloodGroup || person?.blood_group || "";
   const safeName = filenamePart(name, "team-member");
@@ -385,6 +390,31 @@ export default function ProfileIdentityCard({ person, className = "" }) {
       downloadFile(blob, format);
     } catch (error) {
       setExportError(error.message || `Could not download the ${format.toUpperCase()} ID card.`);
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const shareCard = async () => {
+    setExportError("");
+    setPrinting(true);
+    let whatsappWindow = null;
+    try {
+      if (!(navigator.canShare && navigator.share)) whatsappWindow = window.open("about:blank", "_blank");
+      const blob = await renderIdentityCards(person, initials, "image/png");
+      const file = new File([blob], `${downloadFilename}.png`, { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+        whatsappWindow?.close();
+        await navigator.share({ files: [file], title: `${name} · Manyata ID Card`, text: `Manyata Enterprises ID card for ${name} (${person?.id || ""})` });
+      } else {
+        downloadFile(blob, "png");
+        const message = `Manyata Enterprises ID card for ${name} (${person?.id || ""}). I have downloaded the PNG card; please attach it to this WhatsApp message.`;
+        if (whatsappWindow) whatsappWindow.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        else window.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      }
+    } catch (error) {
+      whatsappWindow?.close();
+      if (error?.name !== "AbortError") setExportError(error.message || "Could not share the ID card.");
     } finally {
       setPrinting(false);
     }
@@ -470,7 +500,7 @@ export default function ProfileIdentityCard({ person, className = "" }) {
     <div className="profile-id-print-root">
       <div className="profile-id-head mb-3 flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-bold text-navy">Manyata ID Card</h3><p className="text-xs text-muted">Front and back · ID: {person?.id || "—"}</p></div>
-        {canDownload && <div className="profile-id-download flex flex-wrap items-center gap-2"><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button><button type="button" onClick={() => downloadImage("jpg")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>JPG</button><button type="button" onClick={downloadCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>PDF</button></div>}
+        {(canDownload || allowShare) && <div className="profile-id-download flex flex-wrap items-center gap-2">{canDownload && <><span className="text-xs font-semibold text-muted">Download:</span><button type="button" onClick={() => downloadImage("png")} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-amber px-3 py-2 text-xs font-bold text-navy disabled:opacity-60"><Download size={13}/>{printing ? "Preparing..." : "PNG"}</button></>}{allowShare && <button type="button" onClick={shareCard} disabled={printing} className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-60"><Share2 size={13}/>WhatsApp</button>}</div>}
       </div>
       {exportError && <p role="alert" className="mb-3 text-xs font-semibold text-red-700">{exportError}</p>}
       <div className="profile-id-pair">
