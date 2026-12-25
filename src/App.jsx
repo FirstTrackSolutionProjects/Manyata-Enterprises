@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Layout from "./components/Layout";
-import DashboardLayout from "./components/DashboardLayout";
+import DashboardLayout, { FestiveFall } from "./components/DashboardLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ScrollToTop from "./components/ScrollToTop";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -39,6 +39,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ScrollToTop />
+        <FestiveFall />
         <Routes>
           {/* Public site with navbar/footer */}
           <Route element={<Layout />}>

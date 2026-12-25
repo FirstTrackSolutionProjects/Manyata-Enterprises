@@ -431,6 +431,39 @@ function HolidayReminderBanner({ holidays = [], today }) {
   );
 }
 
+/* Poori website pe Christmas fall (App.jsx mein use hota hai) */
+const FALL_ITEMS = ["❄", "🎅", "❄", "🍬", "❄", "🍭", "❄", "🎁"];
+
+export function FestiveFall() {
+  const today = getFestivalToday();
+  if (!["12-24", "12-25"].includes(today.slice(5))) return null;
+
+  return (
+    <div className="festive-fall pointer-events-none fixed inset-0 z-[55] overflow-hidden" aria-hidden="true">
+      <style>{`
+        @keyframes site-fall { 0% { transform: translate(0, -10vh) rotate(0); } 50% { transform: translate(30px, 50vh) rotate(180deg); } 100% { transform: translate(-10px, 110vh) rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .festive-fall span { display: none; } }
+      `}</style>
+      <div className="h-1.5" style={{ background: "repeating-linear-gradient(45deg, #38bdf8 0 10px, #fff 10px 20px, #e11d48 20px 30px, #fff 30px 40px)" }} />
+      {Array.from({ length: 28 }, (_, i) => (
+        <span
+          key={i}
+          className="absolute top-0"
+          style={{
+            left: `${(i * 37) % 98}%`,
+            color: "#38bdf8",
+            fontSize: 14 + (i % 4) * 4,
+            opacity: 0.85,
+            animation: `site-fall ${9 + (i % 6)}s linear -${(i * 13) % 11}s infinite`,
+          }}
+        >
+          {FALL_ITEMS[i % FALL_ITEMS.length]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function DashboardLayout({
   children,
   title,
