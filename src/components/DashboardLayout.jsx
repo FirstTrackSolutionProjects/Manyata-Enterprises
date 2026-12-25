@@ -273,30 +273,32 @@ function HolidayReminderBanner({ holidays = [], today }) {
   return (
     <section
       aria-live="polite"
-      className="relative mb-6 overflow-hidden rounded-3xl border border-amber-200 bg-gradient-to-r from-[#fff8e8] via-white to-[#fff0dc] p-5 shadow-[0_12px_35px_rgba(180,100,20,0.12)] sm:p-7"
+      className="relative mb-6 overflow-hidden rounded-2xl border border-[#d8c28d] bg-[#fffefa] shadow-[0_12px_34px_rgba(11,31,61,0.08)]"
     >
-      <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-amber-300/25 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-500/25">
-            <PartyPopper size={27} aria-hidden="true" />
+      <div className="h-1 bg-gradient-to-r from-[#b58a3b] via-[#e4cc91] to-[#b58a3b]" aria-hidden="true" />
+      <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6">
+        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#d8c28d] bg-[#f8f4e9] text-[#9a7633] sm:h-14 sm:w-14">
+            <PartyPopper size={23} strokeWidth={1.7} aria-hidden="true" />
           </span>
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-amber-800">
-              <Sparkles size={13} aria-hidden="true" /> {isToday ? "Festival wishes" : "Holiday reminder"}
-            </span>
-            <h2 className="mt-2 text-xl font-black leading-tight text-navy sm:text-2xl">
-              {isToday ? `Aaj ${holidayText} hai!` : `Kal ${holidayText} ki chhutti hai!`}
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#96763c] sm:text-[11px]">
+              <Sparkles size={13} aria-hidden="true" /> Manyata Enterprises <span className="text-slate-300">/</span> {isToday ? "Season's greetings" : "Upcoming holiday"}
+            </p>
+            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#10294d] sm:text-2xl">
+              {isToday && holidayText?.toLowerCase() === "christmas" ? "Merry Christmas" : isToday ? `Warm wishes for ${holidayText}` : `${holidayText} is tomorrow`}
             </h2>
-            {isToday && <p className="mt-1 text-sm font-semibold text-amber-700">Manyata Enterprises ki taraf se aapko aur aapke parivaar ko dheron shubhkamnayein!</p>}
-            <p className="mt-1 text-sm font-medium text-slate-600">
-              {dateLabel} · Apni chhutti enjoy karein aur din ki planning kar lein.
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+              {isToday
+                ? `Wishing you and your family a joyful ${holidayText} and a peaceful holiday season.`
+                : `We wish you and your family a pleasant ${holidayText} holiday tomorrow.`}
             </p>
           </div>
         </div>
-        <span className="ml-[4.5rem] inline-flex w-fit items-center gap-2 rounded-xl border border-amber-200 bg-white/80 px-4 py-2 text-sm font-bold text-amber-800 shadow-sm sm:ml-0">
-          <CalendarDays size={17} aria-hidden="true" /> {isToday ? "Aaj ka tyohar" : "Kal ki chhutti"}
-        </span>
+        <div className="ml-16 flex w-fit shrink-0 items-center gap-2 border-t border-[#e8e0ce] pt-3 text-xs font-semibold text-[#53657d] sm:ml-0 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
+          <CalendarDays size={16} className="text-[#a27d3d]" aria-hidden="true" />
+          <span>{dateLabel}</span>
+        </div>
       </div>
     </section>
   );
