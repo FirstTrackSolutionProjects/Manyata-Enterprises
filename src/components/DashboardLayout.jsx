@@ -257,23 +257,38 @@ function BirthdayBanner({ birthdays = [] }) {
 /* Christmas celebration banner (compact + cute) */
 function ChristmasBanner() {
   return (
-    <section aria-live="polite" className="xmas-root relative mb-6 overflow-hidden rounded-3xl border border-rose-100 bg-gradient-to-r from-rose-50 via-white to-sky-100 shadow-[0_10px_28px_rgba(190,24,60,0.12)]">
+    <section aria-live="polite" className="xmas-root relative mb-6 overflow-hidden rounded-3xl border border-amber-300/50 bg-gradient-to-r from-[#8f0f22] via-[#b91c3c] to-[#065f46] text-white shadow-[0_14px_36px_rgba(143,15,34,0.35)]">
       <style>{`
         @keyframes xmas-fall { 0% { top: -20%; opacity: 0; } 20% { opacity: 1; } 100% { top: 110%; opacity: 0; } }
+        @keyframes xmas-blink { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+        @keyframes xmas-santa { from { left: 105%; } to { left: -25%; } }
+        @keyframes xmas-shine { to { background-position: 200% center; } }
         @keyframes xmas-wave { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-3px); } }
         @media (prefers-reduced-motion: reduce) { .xmas-root * { animation: none !important; } .xmas-flake { display: none; } }
       `}</style>
 
-      {/* Candy cane stripe */}
-      <div className="h-1.5" style={{ background: "repeating-linear-gradient(45deg, #e11d48 0 10px, #fff 10px 20px)" }} aria-hidden="true" />
+      {/* Fairy lights */}
+      <div className="pointer-events-none absolute inset-x-5 top-0 flex justify-between border-t border-amber-200/50" aria-hidden="true">
+        {Array.from({ length: 22 }, (_, i) => {
+          const color = ["#fde047", "#f9a8d4", "#7dd3fc", "#86efac"][i % 4];
+          return <span key={i} className="block h-2.5 w-2 rounded-b-full" style={{ background: color, boxShadow: `0 0 10px 3px ${color}`, animation: `xmas-blink 1.4s ease-in-out ${(i % 4) * 0.35}s infinite` }} />;
+        })}
+      </div>
+
+      {/* Flying Santa + snow hills */}
+      <div className="pointer-events-none absolute top-3 whitespace-nowrap text-xl" style={{ animation: "xmas-santa 12s linear infinite" }} aria-hidden="true">🦌🦌🛷🎅✨</div>
+      <svg viewBox="0 0 1200 60" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-8 w-full" aria-hidden="true">
+        <path d="M0 35 Q150 0 320 32 T650 32 T950 28 T1200 22 V60 H0Z" fill="#fff" opacity="0.25" />
+        <path d="M0 48 Q200 22 420 48 T820 45 T1200 42 V60 H0Z" fill="#fff" opacity="0.9" />
+      </svg>
 
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         {Array.from({ length: 14 }, (_, i) => (
-          <span key={i} className="xmas-flake absolute text-sky-300" style={{ left: `${(i * 23) % 98}%`, top: "-20%", fontSize: 9 + (i % 3) * 3, animation: `xmas-fall ${5 + (i % 4)}s linear ${(i * 5) % 9 / 2}s infinite` }}>❄</span>
+          <span key={i} className="xmas-flake absolute text-white/80" style={{ left: `${(i * 23) % 98}%`, top: "-20%", fontSize: 9 + (i % 3) * 3, animation: `xmas-fall ${5 + (i % 4)}s linear ${(i * 5) % 9 / 2}s infinite` }}>❄</span>
         ))}
       </div>
 
-      <div className="relative flex items-center gap-4 px-4 py-3 sm:px-6">
+      <div className="relative flex items-center gap-4 px-4 pb-6 pt-8 sm:px-7">
         {/* Cute snowman with Santa cap */}
         <svg viewBox="0 0 80 90" className="h-20 w-[72px] shrink-0" style={{ animation: "xmas-wave 3s ease-in-out infinite", transformOrigin: "50% 100%" }} aria-hidden="true">
           <circle cx="40" cy="68" r="21" fill="#fff" stroke="#bae6fd" strokeWidth="2" />
@@ -293,11 +308,15 @@ function ChristmasBanner() {
         </svg>
 
         <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-black tracking-tight text-rose-700 sm:text-2xl">Merry Christmas! 🎄</h2>
-          <p className="text-sm font-medium text-slate-600">Wishing you joy, warmth and lots of sweet moments. With love, Team Manyata 💛</p>
+          <h2 className="text-2xl font-black tracking-tight sm:text-4xl" style={{ background: "linear-gradient(90deg,#fde68a,#fff,#fbbf24,#fde68a)", backgroundSize: "200% auto", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", animation: "xmas-shine 4s linear infinite" }}>Merry Christmas!</h2>
+          <p className="mt-1 text-sm font-medium text-white/90">Wishing you joy, warmth and lots of sweet moments. With love, Team Manyata 💛</p>
         </div>
 
-        <span className="hidden shrink-0 text-4xl md:block" style={{ animation: "xmas-wave 2.6s ease-in-out infinite .4s" }} aria-hidden="true">🎁</span>
+        <div className="hidden shrink-0 items-end gap-1 md:flex" aria-hidden="true">
+          {[["🎁", "text-3xl", "0s"], ["🎄", "text-6xl", ".4s"], ["🧸", "text-3xl", ".8s"], ["🍭", "text-3xl", "1.2s"]].map(([emoji, size, delay]) => (
+            <span key={emoji} className={size} style={{ animation: `xmas-wave 2.6s ease-in-out ${delay} infinite` }}>{emoji}</span>
+          ))}
+        </div>
       </div>
     </section>
   );
