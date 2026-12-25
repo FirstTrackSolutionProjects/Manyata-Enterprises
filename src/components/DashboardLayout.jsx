@@ -254,8 +254,9 @@ function BirthdayBanner({ birthdays = [] }) {
   );
 }
 
-function HolidayReminderBanner({ holidays = [] }) {
+function HolidayReminderBanner({ holidays = [], today }) {
   if (!holidays.length) return null;
+  const isToday = holidays[0].holiday_date === today;
 
   const holidayNames = holidays.map((holiday) => holiday.title).filter(Boolean);
   const holidayText = holidayNames.length > 1
@@ -282,18 +283,19 @@ function HolidayReminderBanner({ holidays = [] }) {
           </span>
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-amber-800">
-              <Sparkles size={13} aria-hidden="true" /> Holiday reminder
+              <Sparkles size={13} aria-hidden="true" /> {isToday ? "Festival wishes" : "Holiday reminder"}
             </span>
             <h2 className="mt-2 text-xl font-black leading-tight text-navy sm:text-2xl">
-              Kal {holidayText} ki chhutti hai!
+              {isToday ? `Aaj ${holidayText} hai!` : `Kal ${holidayText} ki chhutti hai!`}
             </h2>
+            {isToday && <p className="mt-1 text-sm font-semibold text-amber-700">Manyata Enterprises ki taraf se aapko aur aapke parivaar ko dheron shubhkamnayein!</p>}
             <p className="mt-1 text-sm font-medium text-slate-600">
               {dateLabel} · Apni chhutti enjoy karein aur din ki planning kar lein.
             </p>
           </div>
         </div>
         <span className="ml-[4.5rem] inline-flex w-fit items-center gap-2 rounded-xl border border-amber-200 bg-white/80 px-4 py-2 text-sm font-bold text-amber-800 shadow-sm sm:ml-0">
-          <CalendarDays size={17} aria-hidden="true" /> Kal ki chhutti
+          <CalendarDays size={17} aria-hidden="true" /> {isToday ? "Aaj ka tyohar" : "Kal ki chhutti"}
         </span>
       </div>
     </section>
@@ -348,7 +350,20 @@ export default function DashboardLayout({
         tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
         const tomorrow = tomorrowDate.toISOString().slice(0, 10);
         const holidays = response?.data?.holidays || [];
-        setUpcomingHolidays(holidays.filter((holiday) => holiday.holiday_date === tomorrow));
+        const year = Number(today.slice(0, 4));
+        const recurringHolidays = [
+          { holiday_date: `${year}-01-01`, title: "New Year's Day" },
+          { holiday_date: `${year}-01-26`, title: "Republic Day" },
+          { holiday_date: `${year}-08-15`, title: "Independence Day" },
+          { holiday_date: `${year}-10-02`, title: "Gandhi Jayanti" },
+          { holiday_date: `${year}-12-25`, title: "Christmas" },
+        ];
+        const holidayByDate = new Map();
+        [...recurringHolidays, ...holidays].forEach((holiday) => {
+          const date = String(holiday.holiday_date || "").slice(0, 10);
+          if (date === today || date === tomorrow) holidayByDate.set(date, { ...holiday, holiday_date: date });
+        });
+        setUpcomingHolidays([today, tomorrow].filter((date) => holidayByDate.has(date)).map((date) => holidayByDate.get(date)));
       })
       .catch((error) => {
         console.error("Could not load upcoming holiday reminder:", error);
@@ -643,7 +658,7 @@ export default function DashboardLayout({
           <div className="dashboard-page-content mx-auto min-w-0 max-w-[1400px] px-5 py-6 lg:px-8 lg:py-8">
             {/* Birthday celebration banner */}
             <BirthdayBanner birthdays={todaysBirthdays} />
-            <HolidayReminderBanner holidays={upcomingHolidays} />
+            <HolidayReminderBanner holidays={upcomingHolidays} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())} />
             {children}
           </div>
         </main>
