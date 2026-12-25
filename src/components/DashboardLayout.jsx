@@ -296,6 +296,7 @@ function ChristmasBanner() {
         @keyframes xmas-blink { 0%,100% { opacity: 1; transform: scale(1.15); } 50% { opacity: .35; transform: scale(.85); } }
         @keyframes xmas-shine { to { background-position: 200% center; } }
         @keyframes xmas-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+        @keyframes xmas-santa { from { left: 105%; } to { left: -35%; } }
         @keyframes xmas-wish { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
         .xmas-gold {
           background: linear-gradient(90deg, #fde68a, #ffffff, #f59e0b, #fde68a);
@@ -313,6 +314,14 @@ function ChristmasBanner() {
       {/* Glow */}
       <div className="pointer-events-none absolute -left-16 -top-20 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+
+      {/* Moon, Santa sleigh and snow hills */}
+      <div className="pointer-events-none absolute right-40 top-10 hidden h-16 w-16 rounded-full bg-amber-50 shadow-[0_0_45px_18px_rgba(253,230,138,0.35)] md:block" aria-hidden="true" />
+      <div className="pointer-events-none absolute top-8 whitespace-nowrap text-3xl" style={{ animation: "xmas-santa 14s linear infinite" }} aria-hidden="true">🦌🦌🛷🎅✨</div>
+      <svg viewBox="0 0 1200 80" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-10 w-full" aria-hidden="true">
+        <path d="M0 50 Q150 5 320 45 T650 45 T950 40 T1200 35 V80 H0Z" fill="#fff" opacity="0.18" />
+        <path d="M0 65 Q200 35 420 65 T820 62 T1200 58 V80 H0Z" fill="#fff" opacity="0.3" />
+      </svg>
 
       {/* Snowfall */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -385,54 +394,112 @@ function ChristmasBanner() {
   );
 }
 
-function HolidayReminderBanner({ holidays = [], today }) {
-  if (!holidays.length) return null;
-  const isToday = holidays[0].holiday_date === today;
-  if (isToday && today.endsWith("-12-25")) return <ChristmasBanner />;
+/* Festival themes: title match hote hi theme lag jata hai */
+const FESTIVALS = [
+  { match: /christmas/i, greet: "Merry Christmas", icon: "🎄", bits: ["❄️", "⭐", "🎁"], bg: "from-[#5c0a14] via-[#7f1d1d] to-[#063b2a]", wish: "May your home be filled with warmth, joy and togetherness." },
+  { match: /new year/i, greet: "Happy New Year", icon: "🎆", bits: ["✨", "🎉", "🎊", "🥂"], bg: "from-[#050816] via-[#1e1b4b] to-[#581c87]", wish: "Here is to new goals, new growth and a brighter year together." },
+  { match: /sankranti|pongal/i, greet: "Happy Makar Sankranti", icon: "🪁", bits: ["🪁", "☀️", "🌾"], bg: "from-[#075985] via-[#0284c7] to-[#c2410c]", wish: "May your success soar high like kites and shine bright like the sun." },
+  { match: /republic|independence/i, greet: "Jai Hind", icon: "🇮🇳", bits: ["🇮🇳", "✨"], bg: "from-[#9a3412] via-[#1e3a8a] to-[#14532d]", wish: "Proud to power a stronger and greener India." },
+  { match: /diwali|deepavali/i, greet: "Happy Diwali", icon: "🪔", bits: ["🪔", "✨", "🎇"], bg: "from-[#1c0a3a] via-[#7c2d12] to-[#b45309]", wish: "May the festival of lights bring prosperity to you and your family." },
+  { match: /holi/i, greet: "Happy Holi", icon: "🎨", bits: ["🎨", "🌸", "💦"], bg: "from-[#be185d] via-[#7c3aed] to-[#0d9488]", wish: "Wishing you a life as colourful and joyful as Holi." },
+  { match: /gandhi/i, greet: "Gandhi Jayanti", icon: "🕊️", bits: ["🕊️", "🌿"], bg: "from-[#14532d] via-[#166534] to-[#0f766e]", wish: "Let truth, peace and service guide our work." },
+];
 
-  const holidayNames = holidays.map((holiday) => holiday.title).filter(Boolean);
-  const holidayText = holidayNames.length > 1
-    ? `${holidayNames.slice(0, -1).join(", ")} aur ${holidayNames[holidayNames.length - 1]}`
-    : holidayNames[0];
-  const holidayDate = new Date(`${holidays[0].holiday_date}T00:00:00.000Z`);
-  const dateLabel = new Intl.DateTimeFormat("hi-IN", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  }).format(holidayDate);
+const getTheme = (title = "") =>
+  FESTIVALS.find((f) => f.match.test(title)) || {
+    greet: `Happy ${title}`, icon: "🎉", bits: ["✨", "🎊"], bg: "from-[#0b1d3a] via-[#14305c] to-[#3b1d5a]", wish: "Warm wishes to you and your family.",
+  };
+
+const getFestivalToday = () => {
+  // Testing ke liye: ?festivalDate=2026-12-31
+  const preview = new URLSearchParams(window.location.search).get("festivalDate");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(preview || "")) return preview;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+};
+
+function FestiveArt({ holiday, today, large = false }) {
+  const theme = getTheme(holiday.title);
+  const isToday = holiday.holiday_date === today;
+  const year = holiday.holiday_date.slice(0, 4);
+  const greet = /new year/i.test(holiday.title) ? `${theme.greet} ${year}` : theme.greet;
+  const dateLabel = new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+    .format(new Date(`${holiday.holiday_date}T00:00:00.000Z`));
 
   return (
-    <section
-      aria-live="polite"
-      className="relative mb-6 overflow-hidden rounded-2xl border border-[#d8c28d] bg-[#fffefa] shadow-[0_12px_34px_rgba(11,31,61,0.08)]"
-    >
-      <div className="h-1 bg-gradient-to-r from-[#b58a3b] via-[#e4cc91] to-[#b58a3b]" aria-hidden="true" />
-      <div className="relative flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6">
-        <div className="flex min-w-0 items-center gap-4 sm:gap-5">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#d8c28d] bg-[#f8f4e9] text-[#9a7633] sm:h-14 sm:w-14">
-            <PartyPopper size={23} strokeWidth={1.7} aria-hidden="true" />
+    <div className={`fest-root relative overflow-hidden bg-gradient-to-br ${theme.bg} px-6 text-center text-white ${large ? "py-10" : "py-9"}`}>
+      <style>{`
+        @keyframes fest-rise { 0% { top: 105%; opacity: 0; transform: rotate(-15deg); } 15% { opacity: .9; } 100% { top: -15%; opacity: 0; transform: rotate(20deg); } }
+        @keyframes fest-pop { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-8px) scale(1.08); } }
+        @media (prefers-reduced-motion: reduce) { .fest-root * { animation: none !important; } .fest-bit { display: none; } }
+      `}</style>
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {Array.from({ length: 16 }, (_, i) => (
+          <span key={i} className="fest-bit absolute text-xl" style={{ left: `${(i * 31) % 97}%`, top: "105%", animation: `fest-rise ${6 + (i % 5)}s linear ${(i * 7) % 11 / 2}s infinite` }}>
+            {theme.bits[i % theme.bits.length]}
           </span>
-          <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#96763c] sm:text-[11px]">
-              <Sparkles size={13} aria-hidden="true" /> Manyata Enterprises <span className="text-slate-300">/</span> {isToday ? "Season's greetings" : "Upcoming holiday"}
-            </p>
-            <h2 className="mt-1.5 text-xl font-bold tracking-tight text-[#10294d] sm:text-2xl">
-              {isToday && holidayText?.toLowerCase() === "christmas" ? "Merry Christmas" : isToday ? `Warm wishes for ${holidayText}` : `${holidayText} is tomorrow`}
-            </h2>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-              {isToday
-                ? `Wishing you and your family a joyful ${holidayText} and a peaceful holiday season.`
-                : `We wish you and your family a pleasant ${holidayText} holiday tomorrow.`}
-            </p>
-          </div>
-        </div>
-        <div className="ml-16 flex w-fit shrink-0 items-center gap-2 border-t border-[#e8e0ce] pt-3 text-xs font-semibold text-[#53657d] sm:ml-0 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0">
-          <CalendarDays size={16} className="text-[#a27d3d]" aria-hidden="true" />
-          <span>{dateLabel}</span>
+        ))}
+      </div>
+      <div className="relative">
+        <div className="text-6xl drop-shadow-lg" style={{ animation: "fest-pop 2.5s ease-in-out infinite" }} aria-hidden="true">{theme.icon}</div>
+        <p className="mt-3 text-[11px] font-bold uppercase tracking-[0.2em] text-amber-200">
+          {isToday ? "Season's greetings" : `Tomorrow is ${holiday.title}`}
+        </p>
+        <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">{isToday ? greet : `Advance ${greet}`}</h2>
+        <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-white/85">{theme.wish}</p>
+        <p className="mt-4 inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold ring-1 ring-white/25">{dateLabel} · Team Manyata</p>
+      </div>
+    </div>
+  );
+}
+
+function FestivalPopup({ holiday, today }) {
+  const key = `festival-popup:${holiday.holiday_date}:${today}`;
+  const isPreview = window.location.search.includes("festivalDate=");
+  const [open, setOpen] = useState(() => {
+    try { return isPreview || !localStorage.getItem(key); } catch { return true; }
+  });
+
+  const close = () => {
+    try { if (!isPreview) localStorage.setItem(key, "1"); } catch { /* storage blocked */ }
+    setOpen(false);
+  };
+
+  if (!open) return null;
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={holiday.title} onClick={close} className="fixed inset-0 z-[60] grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+      <div onClick={(e) => e.stopPropagation()} className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl">
+        <button type="button" onClick={close} aria-label="Close" className="absolute right-3 top-3 z-10 rounded-full bg-black/30 p-1.5 text-white hover:bg-black/50">
+          <X size={18} />
+        </button>
+        <FestiveArt holiday={holiday} today={today} large />
+        <div className="p-4">
+          <button type="button" onClick={close} className="w-full rounded-xl bg-amber py-3 text-sm font-bold text-navy transition hover:brightness-105">
+            Thank you!
+          </button>
         </div>
       </div>
-    </section>
+    </div>
+  );
+}
+
+function HolidayReminderBanner({ holidays = [], today }) {
+  if (!holidays.length) return null;
+  const main = holidays[0];
+  // Kal ka festival ho to popup usko priority dega
+  const popup = holidays.find((h) => h.holiday_date !== today) || main;
+
+  return (
+    <>
+      <FestivalPopup key={`${popup.holiday_date}-${today}`} holiday={popup} today={today} />
+      {main.holiday_date === today && today.endsWith("-12-25") ? (
+        <ChristmasBanner />
+      ) : (
+        <section aria-live="polite" className="mb-6 overflow-hidden rounded-3xl shadow-xl">
+          <FestiveArt holiday={main} today={today} />
+        </section>
+      )}
+    </>
   );
 }
 
@@ -476,22 +543,20 @@ export default function DashboardLayout({
     getAttendanceSettings()
       .then((response) => {
         if (!active) return;
-        const now = new Date();
-        const today = new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
-        }).format(now);
+        const today = getFestivalToday();
         const tomorrowDate = new Date(`${today}T00:00:00.000Z`);
         tomorrowDate.setUTCDate(tomorrowDate.getUTCDate() + 1);
         const tomorrow = tomorrowDate.toISOString().slice(0, 10);
         const holidays = response?.data?.holidays || [];
         const year = Number(today.slice(0, 4));
-        const recurringHolidays = [
-          { holiday_date: `${year}-01-01`, title: "New Year's Day" },
-          { holiday_date: `${year}-01-26`, title: "Republic Day" },
-          { holiday_date: `${year}-08-15`, title: "Independence Day" },
-          { holiday_date: `${year}-10-02`, title: "Gandhi Jayanti" },
-          { holiday_date: `${year}-12-25`, title: "Christmas" },
-        ];
+        const recurringHolidays = [year, year + 1].flatMap((y) => [
+          { holiday_date: `${y}-01-01`, title: "New Year" },
+          { holiday_date: `${y}-${y === 2027 ? "01-15" : "01-14"}`, title: "Makar Sankranti" },
+          { holiday_date: `${y}-01-26`, title: "Republic Day" },
+          { holiday_date: `${y}-08-15`, title: "Independence Day" },
+          { holiday_date: `${y}-10-02`, title: "Gandhi Jayanti" },
+          { holiday_date: `${y}-12-25`, title: "Christmas" },
+        ]);
         const holidayByDate = new Map();
         [...recurringHolidays, ...holidays].forEach((holiday) => {
           const date = String(holiday.holiday_date || "").slice(0, 10);
@@ -792,7 +857,7 @@ export default function DashboardLayout({
           <div className="dashboard-page-content mx-auto min-w-0 max-w-[1400px] px-5 py-6 lg:px-8 lg:py-8">
             {/* Birthday celebration banner */}
             <BirthdayBanner birthdays={todaysBirthdays} />
-            <HolidayReminderBanner holidays={upcomingHolidays} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())} />
+            <HolidayReminderBanner holidays={upcomingHolidays} today={getFestivalToday()} />
             {children}
           </div>
         </main>
