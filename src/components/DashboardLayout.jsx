@@ -254,9 +254,141 @@ function BirthdayBanner({ birthdays = [] }) {
   );
 }
 
+/* Christmas celebration banner */
+const XMAS_WISHES = [
+  "May this festive season fill your home with warmth, your heart with joy and the year ahead with success.",
+  "Thank you for your trust and dedication. Together, we are building a brighter and greener tomorrow.",
+  "Wishing you and your loved ones good health, happiness and prosperity this Christmas.",
+  "As the year draws to a close, we celebrate every effort that made our journey shine.",
+];
+
+const LIGHT_COLORS = ["#f87171", "#fbbf24", "#4ade80", "#60a5fa"];
+
+const TREE_DOTS = [[42, 42], [60, 46], [36, 68], [55, 62], [68, 72], [28, 94], [50, 88], [72, 95]];
+
+function ChristmasBanner() {
+  const [wishIndex, setWishIndex] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setWishIndex((i) => (i + 1) % XMAS_WISHES.length), 6000);
+    return () => clearInterval(t);
+  }, []);
+
+  const snow = useMemo(
+    () =>
+      Array.from({ length: 36 }, (_, i) => ({
+        id: i,
+        left: `${(i * 29) % 100}%`,
+        size: 2 + (i % 4),
+        delay: `-${((i * 17) % 90) / 10}s`,
+        dur: `${7 + ((i * 7) % 50) / 10}s`,
+      })),
+    []
+  );
+
+  return (
+    <section
+      aria-live="polite"
+      className="xmas-root relative mb-6 overflow-hidden rounded-3xl border border-amber-300/40 bg-gradient-to-br from-[#5c0a14] via-[#7f1d1d] to-[#063b2a] text-white shadow-[0_20px_55px_rgba(92,10,20,0.35)]"
+    >
+      <style>{`
+        @keyframes xmas-snow { 0% { top: -5%; transform: translateX(0); opacity: 0; } 10% { opacity: .9; } 50% { transform: translateX(18px); } 100% { top: 105%; transform: translateX(-8px); opacity: .2; } }
+        @keyframes xmas-blink { 0%,100% { opacity: 1; transform: scale(1.15); } 50% { opacity: .35; transform: scale(.85); } }
+        @keyframes xmas-shine { to { background-position: 200% center; } }
+        @keyframes xmas-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+        @keyframes xmas-wish { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .xmas-gold {
+          background: linear-gradient(90deg, #fde68a, #ffffff, #f59e0b, #fde68a);
+          background-size: 200% auto;
+          -webkit-background-clip: text; background-clip: text;
+          color: transparent;
+          animation: xmas-shine 5s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .xmas-root * { animation: none !important; }
+          .xmas-snow { display: none; }
+        }
+      `}</style>
+
+      {/* Glow */}
+      <div className="pointer-events-none absolute -left-16 -top-20 h-64 w-64 rounded-full bg-amber-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 right-10 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+
+      {/* Snowfall */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {snow.map((s) => (
+          <span
+            key={s.id}
+            className="xmas-snow absolute block rounded-full bg-white"
+            style={{ left: s.left, width: s.size, height: s.size, animation: `xmas-snow ${s.dur} linear ${s.delay} infinite` }}
+          />
+        ))}
+      </div>
+
+      {/* Fairy lights */}
+      <div className="pointer-events-none absolute inset-x-4 top-0 flex justify-between border-t border-white/30" aria-hidden="true">
+        {Array.from({ length: 18 }, (_, i) => (
+          <span
+            key={i}
+            className="block h-3 w-2 rounded-b-full"
+            style={{
+              background: LIGHT_COLORS[i % 4],
+              boxShadow: `0 0 12px 3px ${LIGHT_COLORS[i % 4]}`,
+              animation: `xmas-blink 1.6s ease-in-out ${(i % 4) * 0.4}s infinite`,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Content */}
+      <div className="relative flex flex-col items-center gap-6 px-6 pb-7 pt-10 text-center sm:flex-row sm:px-10 sm:text-left">
+        {/* Christmas tree */}
+        <svg viewBox="0 0 100 120" className="h-32 w-28 shrink-0 drop-shadow-2xl" style={{ animation: "xmas-float 4s ease-in-out infinite" }} aria-hidden="true">
+          <rect x="43" y="98" width="14" height="16" rx="2" fill="#92400e" />
+          <path d="M50 52 L90 102 H10 Z" fill="#047857" />
+          <path d="M50 32 L82 76 H18 Z" fill="#059669" />
+          <path d="M50 14 L74 50 H26 Z" fill="#10b981" />
+          <path d="M50 2 l4 9 10 1 -8 7 3 10 -9 -6 -9 6 3 -10 -8 -7 10 -1 z" fill="#fbbf24" />
+          {TREE_DOTS.map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r="3.5" fill={LIGHT_COLORS[i % 4]} style={{ transformOrigin: `${cx}px ${cy}px`, animation: `xmas-blink 1.8s ease-in-out ${i * 0.2}s infinite` }} />
+          ))}
+        </svg>
+
+        <div className="min-w-0 flex-1">
+          <p className="inline-flex items-center gap-1.5 rounded-full border border-amber-200/40 bg-white/10 px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-100 backdrop-blur">
+            <Sparkles size={13} aria-hidden="true" /> Season's Greetings
+          </p>
+          <h2 className="xmas-gold mt-3 text-3xl font-black tracking-tight sm:text-5xl">Merry Christmas</h2>
+          <p className="mt-1 text-base font-semibold text-white sm:text-lg">
+            and a prosperous New Year from Manyata Enterprises
+          </p>
+          <p
+            key={wishIndex}
+            className="mt-2 min-h-[3rem] max-w-2xl text-sm leading-6 text-white/80"
+            style={{ animation: "xmas-wish .7s ease-out" }}
+          >
+            {XMAS_WISHES[wishIndex]}
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-[#7f1d1d] shadow-lg">
+              <Heart size={13} className="fill-current" aria-hidden="true" /> Warm wishes from Team Manyata
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-amber-100 ring-1 ring-white/20">
+              <CalendarDays size={13} aria-hidden="true" /> 25 December
+            </span>
+          </div>
+        </div>
+
+        <Gift className="hidden h-16 w-16 shrink-0 text-amber-300 lg:block" strokeWidth={1.3} style={{ animation: "xmas-float 3s ease-in-out infinite .5s" }} aria-hidden="true" />
+      </div>
+    </section>
+  );
+}
+
 function HolidayReminderBanner({ holidays = [], today }) {
   if (!holidays.length) return null;
   const isToday = holidays[0].holiday_date === today;
+  if (isToday && today.endsWith("-12-25")) return <ChristmasBanner />;
 
   const holidayNames = holidays.map((holiday) => holiday.title).filter(Boolean);
   const holidayText = holidayNames.length > 1
