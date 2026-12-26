@@ -1392,6 +1392,7 @@ function ApplicationsTab({ initialLocation = "" }) {
     "electricity_bill_mismatch_ownership_transfer", "electricity_bill_ownership_transfer_customer_side_on_process",
     "electricity_bill_ownership_transfer_completed_successfully", "customer_not_interested", "rejected",
     "customer_side_bank_forward", "vendor_side_bank_forward", "customer_side_documents_issue", "bank_reject",
+    "bank_loan_approved_customer_denied",
     "loan_disbursed_successfully_phase_1", "loan_disbursed_phase_2", "customer_full_loan_amount_disbursed",
   ]);
   const additionalRegionalStatusCards = Object.entries(applicationStatusCounts)
@@ -1422,6 +1423,7 @@ function ApplicationsTab({ initialLocation = "" }) {
           ...(hasCustomerSideBankForwardAccess ? [["Customer Side - Bank Forward", Number(applicationStatusCounts.customer_side_bank_forward || 0) + Number(applicationStatusCounts.vendor_side_bank_forward || 0)]] : []),
           ["Customer Side - Documents Issue", Number(applicationStatusCounts.customer_side_documents_issue || 0)],
           ["Bank Rejected", Number(applicationStatusCounts.bank_reject || 0)],
+          ["Bank Loan Approved - Customer Denied", Number(applicationStatusCounts.bank_loan_approved_customer_denied || 0)],
           ["Loan Disbursed", Number(applicationStatusCounts.loan_disbursed_successfully_phase_1 || 0) + Number(applicationStatusCounts.loan_disbursed_phase_2 || 0) + Number(applicationStatusCounts.customer_full_loan_amount_disbursed || 0)],
           ...additionalRegionalStatusCards,
         ]).map((card) => {
