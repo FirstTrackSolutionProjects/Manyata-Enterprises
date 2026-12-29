@@ -297,9 +297,11 @@ function drawCertificate(person, logo, photo, issuedAt) {
   // ---------- Recipient ----------
   ctx.fillStyle = GOLD_TEXT; ctx.font = `italic 400 24px ${serif}`;
   ctx.fillText("This certificate is proudly presented to", CX, 512);
-  const nameSize = fitSize(name, 96, 48, 1130, "400", script);
-  ctx.font = `${nameSize}px ${script}`;
-  ctx.shadowColor = "rgba(224,112,30,0.35)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+  // Use a clear, formal serif for the recipient name so long names remain
+  // readable in both the preview and the exported PNG/PDF.
+  const nameSize = fitSize(name, 78, 46, 1130, "italic 700", serif);
+  ctx.font = `italic 700 ${nameSize}px ${serif}`;
+  ctx.shadowColor = "rgba(9,38,90,0.16)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
   ctx.fillStyle = NAVY; ctx.fillText(name, CX, 602);
   ctx.shadowColor = "transparent"; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ornamentRule(360, 1176, 644, 8);
