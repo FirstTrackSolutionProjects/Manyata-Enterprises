@@ -44,7 +44,7 @@ import EmployeeCertificate from "../components/EmployeeCertificate";
 import LeaveRequests from "../components/LeaveRequests";
 import EmployeeExitRequests from "../components/EmployeeExitRequests";
 import EmployeeTerminations from "../components/EmployeeTerminations";
-import { APPLICATION_STATUSES, APPLICATION_UPDATE_STATUSES, applicationStatusLabel, getApplicationUpdateStatusOptions, normalizeApplicationStatusPermissionValues } from "../constants/applicationStatuses";
+import { APPLICATION_STATUSES, APPLICATION_UPDATE_STATUSES, EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES, applicationStatusLabel, getApplicationUpdateStatusOptions, normalizeApplicationStatusPermissionValues } from "../constants/applicationStatuses";
 import { INSTALLATION_STATUSES } from "../constants/installationStatuses";
 import { useAuth } from "../contexts/AuthContext";
 import {
@@ -1359,8 +1359,8 @@ function ApplicationsTab({ initialLocation = "" }) {
     ? isHrEmployee(user)
       ? APPLICATION_STATUSES.map((status) => status.value)
       : Array.isArray(user?.actionPermissions?.applications?.statusUpdates)
-        ? normalizeApplicationStatusPermissionValues(user.actionPermissions.applications.statusUpdates)
-        : []
+        ? [...new Set([...normalizeApplicationStatusPermissionValues(user.actionPermissions.applications.statusUpdates), ...EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES])]
+        : EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES
     : null;
   const roleScopedCards = user?.role === "employee" && !isHrEmployee(user)
     ? [
@@ -1424,6 +1424,8 @@ function ApplicationsTab({ initialLocation = "" }) {
           ["Customer Side - Documents Issue", Number(applicationStatusCounts.customer_side_documents_issue || 0)],
           ["Bank Rejected", Number(applicationStatusCounts.bank_reject || 0)],
           ["Bank Loan Approved - Customer Denied", Number(applicationStatusCounts.bank_loan_approved_customer_denied || 0)],
+          ["Bank Loan Approved - Bank Denied", Number(applicationStatusCounts.bank_loan_approved_bank_denied || 0)],
+          ["Bank Loan Approved - Bank Received Documents - On Process", Number(applicationStatusCounts.bank_loan_approved_bank_received_documents_on_process || 0)],
           ["Loan Disbursed", Number(applicationStatusCounts.loan_disbursed_successfully_phase_1 || 0) + Number(applicationStatusCounts.loan_disbursed_phase_2 || 0) + Number(applicationStatusCounts.customer_full_loan_amount_disbursed || 0)],
           ...additionalRegionalStatusCards,
         ]).map((card) => {

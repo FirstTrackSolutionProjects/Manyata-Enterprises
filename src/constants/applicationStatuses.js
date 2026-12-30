@@ -32,6 +32,8 @@ export const APPLICATION_STATUSES = [
   { value: "consumer_login_submitted_to_govt_portal", label: "Consumer Login - Submitted to Govt Portal" },
   { value: "bank_reject", label: "Bank Rejected" },
   { value: "bank_loan_approved_customer_denied", label: "Bank Loan Approved - Customer Denied" },
+  { value: "bank_loan_approved_bank_denied", label: "Bank Loan Approved - Bank Denied" },
+  { value: "bank_loan_approved_bank_received_documents_on_process", label: "Bank Loan Approved - Bank Received Documents - On Process" },
   { value: "pending_for_loan_phase_1", label: "Pending for Loan Disbursed - Phase 1" },
   { value: "loan_disbursed_successfully_phase_1", label: "Loan Disbursed - Phase 1" },
   { value: "vendor_side_invoice_generated", label: "Vendor Side – Invoice Generated" },
@@ -80,7 +82,7 @@ export const APPLICATION_UPDATE_STATUSES = [
   "consumer_login_submitted_to_govt_portal", "customer_side_login_otp_pending_customer_not_responding_call",
   "vendor_side_quotation_agreement_pending", "vendor_side_login_otp_pending_customer_not_responding_call",
   "customer_side_bank_forward", "vendor_side_re_bank_forward", "manyata_rest_amount_paid_by_cash", "customer_aadhaar_not_linked_with_mobile_number", "customer_cibil_score_low",
-  "customer_side_bank_forward_pending", "bank_reject", "bank_loan_approved_customer_denied", "customer_side_documents_issue", "customer_full_loan_amount_disbursed",
+  "customer_side_bank_forward_pending", "bank_reject", "bank_loan_approved_customer_denied", "bank_loan_approved_bank_denied", "bank_loan_approved_bank_received_documents_on_process", "customer_side_documents_issue", "customer_full_loan_amount_disbursed",
   "loan_disbursed_successfully_phase_1", "loan_disbursed_phase_2", "purchased_by_full_cash", "purchased_by_cash_1",
   "purchased_by_cash_2", "installed", "load_announcement", "net_metering_completed_by_electricals_dept", "je_verification_pending", "je_verification_approved",
   "consumer_subsidy_pending", "consumer_subsidy_disbursed", "office_side_issue", "load_announcement_on_process",
@@ -98,6 +100,11 @@ export const APPLICATION_UPDATE_STATUSES = [
   "other",
 ].map((value) => APPLICATION_STATUSES.find((status) => status.value === value));
 
+export const EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES = [
+  "bank_loan_approved_bank_denied",
+  "bank_loan_approved_bank_received_documents_on_process",
+];
+
 export const normalizeApplicationStatusValue = (value) => ({
   vendor_side_bank_forward: "customer_side_bank_forward",
   vendor_side_pending_for_bank_forward: "customer_side_bank_forward_pending",
@@ -111,7 +118,9 @@ export const getApplicationUpdateStatusOptions = (user) => {
     && /technical|technician|installation engineer/i.test(`${user?.designation || ""} ${user?.department || ""}`);
   const technicalStatusValues = ["technical_installation_pending", "technical_installation_half_work_done", "technical_installation_completed"];
   const grantedStatusUpdates = isHrEmployee(user) ? null : user?.actionPermissions?.applications?.statusUpdates;
-  if (user?.role === "employee" && !isHrEmployee(user) && !Array.isArray(grantedStatusUpdates)) return [];
+  if (user?.role === "employee" && !isHrEmployee(user) && !Array.isArray(grantedStatusUpdates)) {
+    return APPLICATION_STATUSES.filter((status) => EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES.includes(status.value));
+  }
   const baseOptions = Array.isArray(grantedStatusUpdates)
     ? APPLICATION_UPDATE_STATUSES
     : isTechnicalEmployee
@@ -119,7 +128,8 @@ export const getApplicationUpdateStatusOptions = (user) => {
       : APPLICATION_UPDATE_STATUSES;
 
   return user?.role !== "owner" && Array.isArray(grantedStatusUpdates)
-    ? baseOptions.filter((status) => normalizeApplicationStatusPermissionValues(grantedStatusUpdates).includes(status.value))
+    ? baseOptions.filter((status) => normalizeApplicationStatusPermissionValues(grantedStatusUpdates).includes(status.value)
+      || (user?.role === "employee" && EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES.includes(status.value)))
     : baseOptions;
 };
 
