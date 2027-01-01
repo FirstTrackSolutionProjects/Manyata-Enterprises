@@ -322,6 +322,75 @@ function ChristmasBanner() {
   );
 }
 
+/* New Year banner: fireworks, golden year, 31 Dec countdown */
+const FIREWORKS = [
+  { left: "8%", top: "30%", color: "#f9a8d4", delay: 0 },
+  { left: "68%", top: "28%", color: "#7dd3fc", delay: 0.7 },
+  { left: "86%", top: "62%", color: "#fde047", delay: 1.3 },
+  { left: "52%", top: "74%", color: "#86efac", delay: 1.9 },
+];
+
+function NewYearBanner({ holiday, today }) {
+  const year = holiday.holiday_date.slice(0, 4);
+  const isToday = holiday.holiday_date === today;
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (isToday) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [isToday]);
+
+  const left = Math.max(0, Math.floor((new Date(`${holiday.holiday_date}T00:00:00+05:30`).getTime() - now) / 1000));
+  const countdown = [["Hrs", Math.floor(left / 3600)], ["Min", Math.floor(left / 60) % 60], ["Sec", left % 60]];
+
+  return (
+    <section aria-live="polite" className="ny-root relative mb-6 overflow-hidden rounded-3xl border border-amber-300/40 bg-gradient-to-r from-[#050816] via-[#1e1b4b] to-[#581c87] text-white shadow-[0_16px_40px_rgba(30,27,75,0.45)]">
+      <style>{`
+        @keyframes ny-burst { 0% { transform: translateY(0) scale(.3); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-44px) scale(1); opacity: 0; } }
+        @keyframes ny-shine { to { background-position: 200% center; } }
+        @keyframes ny-swing { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) translateY(-4px); } }
+        @media (prefers-reduced-motion: reduce) { .ny-root * { animation: none !important; } .ny-spark { display: none; } }
+      `}</style>
+
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {FIREWORKS.map((f) => (
+          <span key={f.left} className="absolute" style={{ left: f.left, top: f.top }}>
+            {Array.from({ length: 12 }, (_, i) => (
+              <span key={i} className="absolute" style={{ transform: `rotate(${i * 30}deg)` }}>
+                <span className="ny-spark block h-2.5 w-1 rounded-full" style={{ background: f.color, boxShadow: `0 0 8px 2px ${f.color}`, animation: `ny-burst 1.8s ease-out ${f.delay}s infinite` }} />
+              </span>
+            ))}
+          </span>
+        ))}
+      </div>
+
+      <div className="relative flex flex-col items-center gap-4 px-6 py-6 text-center sm:flex-row sm:text-left">
+        <span className="text-5xl" style={{ animation: "ny-swing 2.4s ease-in-out infinite" }} aria-hidden="true">🥂</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-amber-200">{isToday ? "New beginnings" : "Tomorrow is New Year"}</p>
+          <h2 className="mt-1 text-2xl font-black tracking-tight sm:text-4xl" style={{ background: "linear-gradient(90deg,#fde68a,#fff,#f59e0b,#fde68a)", backgroundSize: "200% auto", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent", animation: "ny-shine 4s linear infinite" }}>
+            {isToday ? "" : "Advance "}Happy New Year {year}
+          </h2>
+          <p className="mt-1 text-sm text-white/85">New goals, new energy and brighter rooftops. With warm wishes, Team Manyata ✨</p>
+        </div>
+        {isToday ? (
+          <span className="text-5xl" style={{ animation: "ny-swing 2s ease-in-out infinite .5s" }} aria-hidden="true">🎉</span>
+        ) : (
+          <div className="flex gap-2">
+            {countdown.map(([label, value]) => (
+              <div key={label} className="w-14 rounded-xl bg-white/10 py-2 text-center ring-1 ring-white/20">
+                <p className="text-xl font-black text-amber-200">{String(value).padStart(2, "0")}</p>
+                <p className="text-[9px] font-bold uppercase tracking-widest text-white/60">{label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /* Festival themes: title match hote hi theme lag jata hai */
 const FESTIVALS = [
   { match: /christmas/i, greet: "Merry Christmas", icon: "🎄", bits: ["❄️", "⭐", "🎁"], bg: "from-[#5c0a14] via-[#7f1d1d] to-[#063b2a]", wish: "May your home be filled with warmth, joy and togetherness." },
@@ -422,6 +491,8 @@ function HolidayReminderBanner({ holidays = [], today }) {
       <FestivalPopup key={`${popup.holiday_date}-${today}`} holiday={popup} today={today} />
       {main.holiday_date === today && today.endsWith("-12-25") ? (
         <ChristmasBanner />
+      ) : /new year/i.test(main.title) ? (
+        <NewYearBanner holiday={main} today={today} />
       ) : (
         <section aria-live="polite" className="mb-6 overflow-hidden rounded-3xl shadow-xl">
           <FestiveArt holiday={main} today={today} />
@@ -436,7 +507,9 @@ const FALL_ITEMS = ["❄", "🎅", "❄", "🍬", "❄", "🍭", "❄", "🎁"];
 
 export function FestiveFall() {
   const today = getFestivalToday();
-  if (!["12-24", "12-25"].includes(today.slice(5))) return null;
+  const isNewYear = ["12-31", "01-01"].includes(today.slice(5));
+  if (!isNewYear && !["12-24", "12-25"].includes(today.slice(5))) return null;
+  const items = isNewYear ? ["✨", "🎉", "🎊", "⭐", "🎆", "🥂"] : FALL_ITEMS;
 
   return (
     <div className="festive-fall pointer-events-none fixed inset-0 z-[55] overflow-hidden" aria-hidden="true">
@@ -457,7 +530,7 @@ export function FestiveFall() {
             animation: `site-fall ${9 + (i % 6)}s linear -${(i * 13) % 11}s infinite`,
           }}
         >
-          {FALL_ITEMS[i % FALL_ITEMS.length]}
+          {items[i % items.length]}
         </span>
       ))}
     </div>
