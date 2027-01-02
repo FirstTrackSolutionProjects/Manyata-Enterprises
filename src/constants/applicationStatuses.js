@@ -30,6 +30,7 @@ export const APPLICATION_STATUSES = [
   { value: "vendor_side_login_otp_pending_customer_not_responding_call", label: "Vendor Side - Login - OTP Pending - Customer Not Responding Call" },
   { value: "ownership_transfer_completed_successfully", label: "Ownership Transfer – Completed Successfully" },
   { value: "consumer_login_submitted_to_govt_portal", label: "Consumer Login - Submitted to Govt Portal" },
+  { value: "re_submitted_to_govt_portal", label: "Re - Submitted to Government Portal" },
   { value: "bank_reject", label: "Bank Rejected" },
   { value: "bank_loan_approved_customer_denied", label: "Bank Loan Approved - Customer Denied" },
   { value: "bank_loan_approved_bank_denied", label: "Bank Loan Approved - Bank Denied" },
@@ -79,7 +80,7 @@ export const APPLICATION_UPDATE_STATUSES = [
   "pending", "verified", "electricity_bill_name_mismatch", "mobile_number_linked", "demand_note_payment", "ads_payment",
   "electricity_bill_name_mismatch_completed_successfully", "pending_for_loan_phase_1", "pending_for_loan_disbursement_phase_2",
   "technical_installation_pending", "stock_forwarded_to_customer_home", "electricity_bill_ownership_transfer_completed_successfully",
-  "consumer_login_submitted_to_govt_portal", "customer_side_login_otp_pending_customer_not_responding_call",
+  "consumer_login_submitted_to_govt_portal", "re_submitted_to_govt_portal", "customer_side_login_otp_pending_customer_not_responding_call",
   "vendor_side_quotation_agreement_pending", "vendor_side_login_otp_pending_customer_not_responding_call",
   "customer_side_bank_forward", "vendor_side_re_bank_forward", "manyata_rest_amount_paid_by_cash", "customer_aadhaar_not_linked_with_mobile_number", "customer_cibil_score_low",
   "customer_side_bank_forward_pending", "bank_reject", "bank_loan_approved_customer_denied", "bank_loan_approved_bank_denied", "bank_loan_approved_bank_received_documents_on_process", "customer_side_documents_issue", "customer_full_loan_amount_disbursed",
@@ -101,6 +102,7 @@ export const APPLICATION_UPDATE_STATUSES = [
 ].map((value) => APPLICATION_STATUSES.find((status) => status.value === value));
 
 export const EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES = [
+  "re_submitted_to_govt_portal",
   "bank_loan_approved_bank_denied",
   "bank_loan_approved_bank_received_documents_on_process",
 ];

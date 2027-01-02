@@ -1886,6 +1886,7 @@ function StatusBadge({ status, isPartner = false, isApplicationRow = false }) {
     under_review: "Under Review",
     verified: "Verified",
     submitted_to_govt: "Submitted",
+    re_submitted_to_govt_portal: "Re - Submitted to Government Portal",
     approved: "Approved",
     active: "Active",
     inactive: "Inactive",
