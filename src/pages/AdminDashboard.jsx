@@ -104,7 +104,10 @@ import {
   getAttendanceRegister,
   listOwnerTrash,
   restoreOwnerTrash,
-  moveOwnerRecordToTrash
+  moveOwnerRecordToTrash,
+  getApplicationStatusConfig,
+  createApplicationCustomStatus,
+  createApplicationStatusRole
 } from "../services/api";
 import { hasActionPermission } from "../utils/permissions";
 import { isHrEmployee, isTejashHrEmployee } from "../utils/employeeRoles";
@@ -1957,6 +1960,23 @@ function EmployeesTab() {
   const [toDate, setToDate] = useState("");
   const [sortBy, setSortBy] = useState("created_at");
   const [sortOrder, setSortOrder] = useState("desc");
+  const [customStatuses, setCustomStatuses] = useState([]);
+  const [statusRoles, setStatusRoles] = useState([]);
+  const [newStatusLabel, setNewStatusLabel] = useState("");
+  const [newStatusRoleName, setNewStatusRoleName] = useState("");
+  const [newStatusRoleValues, setNewStatusRoleValues] = useState([]);
+  const [savingStatusConfig, setSavingStatusConfig] = useState(false);
+  const [statusConfigError, setStatusConfigError] = useState("");
+
+  const loadStatusConfig = async () => {
+    try {
+      const response = await getApplicationStatusConfig();
+      setCustomStatuses(response.data?.statuses || []);
+      setStatusRoles(response.data?.roles || []);
+    } catch (err) {
+      setStatusConfigError(err.message);
+    }
+  };
 
   const load = async (searchValue = search) => {
     const requestId = ++listRequestId.current;
@@ -1977,6 +1997,33 @@ function EmployeesTab() {
   useEffect(() => {
     load();
   }, [search]);
+
+  useEffect(() => { loadStatusConfig(); }, []);
+
+  const saveCustomStatus = async (event) => {
+    event.preventDefault();
+    setSavingStatusConfig(true);
+    setStatusConfigError("");
+    try {
+      await createApplicationCustomStatus(newStatusLabel);
+      setNewStatusLabel("");
+      await loadStatusConfig();
+    } catch (err) { setStatusConfigError(err.message); }
+    finally { setSavingStatusConfig(false); }
+  };
+
+  const saveStatusRole = async (event) => {
+    event.preventDefault();
+    setSavingStatusConfig(true);
+    setStatusConfigError("");
+    try {
+      await createApplicationStatusRole(newStatusRoleName, newStatusRoleValues);
+      setNewStatusRoleName("");
+      setNewStatusRoleValues([]);
+      await loadStatusConfig();
+    } catch (err) { setStatusConfigError(err.message); }
+    finally { setSavingStatusConfig(false); }
+  };
 
   const handleResetPassword = async (u) => {
     if (!confirm(`Reset password for ${u.name}?`)) return;
@@ -2024,6 +2071,16 @@ function EmployeesTab() {
   return (
     <div className="space-y-4">
       <h2 className="text-sm font-bold text-navy">Employees</h2>
+      {isOwner && <section className="rounded-2xl border border-amber/30 bg-white p-4 shadow-sm sm:p-5">
+        <div className="mb-3"><h3 className="font-bold text-navy">Application roles &amp; statuses</h3><p className="mt-1 text-xs text-muted">Create reusable status options, then save named status sets and assign them to employees below.</p></div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <form onSubmit={saveCustomStatus} className="flex flex-wrap items-end gap-2 rounded-xl bg-offwhite p-3"><label className="min-w-48 flex-1 text-xs font-semibold text-navy">New application status<input required minLength={2} maxLength={80} value={newStatusLabel} onChange={(event) => setNewStatusLabel(event.target.value)} placeholder="e.g. Re-submitted to Government Portal" className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm" /></label><button disabled={savingStatusConfig} className="rounded-lg bg-amber px-4 py-2 text-sm font-bold text-navy disabled:opacity-50">Add status</button></form>
+          <form onSubmit={saveStatusRole} className="grid gap-2 rounded-xl bg-offwhite p-3 sm:grid-cols-[1fr_1.2fr_auto] sm:items-end"><label className="text-xs font-semibold text-navy">Role / status set name<input required minLength={2} maxLength={60} value={newStatusRoleName} onChange={(event) => setNewStatusRoleName(event.target.value)} placeholder="e.g. Bank follow-up" className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm" /></label><label className="text-xs font-semibold text-navy">Statuses<select multiple size={3} value={newStatusRoleValues} onChange={(event) => setNewStatusRoleValues([...event.target.selectedOptions].map((option) => option.value))} className="mt-1 w-full rounded-lg border border-navy/15 bg-white px-3 py-2 text-sm">{[...EMPLOYEE_APPLICATION_STATUS_OPTIONS, ...customStatuses].map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}</select></label><button disabled={savingStatusConfig || !newStatusRoleValues.length} className="rounded-lg bg-navy px-4 py-2 text-sm font-bold text-white disabled:opacity-50">Save role</button></form>
+        </div>
+        {customStatuses.length > 0 && <p className="mt-3 text-xs text-muted">Custom statuses: {customStatuses.map((status) => status.label).join(" · ")}</p>}
+        {statusRoles.length > 0 && <p className="mt-1 text-xs text-muted">Saved roles: {statusRoles.map((role) => role.name).join(" · ")}</p>}
+        {statusConfigError && <p className="mt-2 text-xs font-semibold text-red-600">{statusConfigError}</p>}
+      </section>}
       <div className="flex w-full flex-wrap gap-3">
           <div className="relative min-w-[240px] flex-1">
             <Search
@@ -2214,6 +2271,8 @@ function EmployeesTab() {
         <EmployeeModal
           employee={editing}
           branches={branches}
+          customStatuses={customStatuses}
+          statusRoles={statusRoles}
           onClose={() => {
             setShowModal(false);
             setEditing(null);
@@ -2526,7 +2585,8 @@ function SalarySlipModal({ employee, onClose, onGenerate, onPublished }) {
     </form>
   </div>;
 }
-function EmployeeModal({ employee, branches, onClose, onSaved }) {
+function EmployeeModal({ employee, branches, customStatuses = [], statusRoles = [], onClose, onSaved }) {
+  const employeeApplicationStatusOptions = [...EMPLOYEE_APPLICATION_STATUS_OPTIONS, ...customStatuses];
   const isEdit = !!employee;
   const existingModules = employee?.permissions || ["applications"];
   const initialActionPermissions = Object.fromEntries(["applications", "installations"].map((module) => [module, {
@@ -2539,7 +2599,7 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
       ? module === "applications"
         ? normalizeApplicationStatusPermissionValues(employee.actionPermissions[module].statusUpdates)
         : employee.actionPermissions[module].statusUpdates
-      : (module === "applications" ? EMPLOYEE_APPLICATION_STATUS_OPTIONS.map((status) => status.value) : INSTALLATION_STATUSES.map((status) => status.value)),
+        : (module === "applications" ? employeeApplicationStatusOptions.map((status) => status.value) : INSTALLATION_STATUSES.map((status) => status.value)),
   }]));
   initialActionPermissions.partners = { export: Boolean(employee?.actionPermissions?.partners?.export) };
   const [form, setForm] = useState({
@@ -2774,8 +2834,9 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
                     <div className="mt-2 rounded-lg border border-navy/10 bg-white p-2">
                       {!form.actionPermissions[value]?.edit && <p className="mb-2 text-[10px] text-muted">Enable Edit access to configure status permissions.</p>}
                       <div className="mb-2 flex gap-3 text-[11px]">
+                        {value === "applications" && statusRoles.length > 0 && <label className="flex items-center gap-1">Saved role<select disabled={!form.actionPermissions[value]?.edit} defaultValue="" onChange={(event) => { const role = statusRoles.find((item) => String(item.id) === event.target.value); if (role) setModuleStatusUpdates(value, role.statuses); }} className="rounded border border-navy/15 bg-white px-2 py-1"><option value="">Choose…</option>{statusRoles.map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}</select></label>}
                         <button type="button" disabled={!form.actionPermissions[value]?.edit} onClick={() => setModuleStatusUpdates(value, [
-                          ...(value === "applications" ? EMPLOYEE_APPLICATION_STATUS_OPTIONS : INSTALLATION_STATUSES).map((status) => status.value),
+                          ...(value === "applications" ? employeeApplicationStatusOptions : INSTALLATION_STATUSES).map((status) => status.value),
                           ...(value === "applications" ? LOAN_DISBURSED_PERMISSION_STATUSES : []),
                         ])} className="font-semibold text-amber disabled:opacity-50">Select all</button>
                         <button type="button" disabled={!form.actionPermissions[value]?.edit} onClick={() => setModuleStatusUpdates(value, [])} className="font-semibold text-muted disabled:opacity-50">Clear</button>
@@ -2794,7 +2855,7 @@ function EmployeeModal({ employee, branches, onClose, onSaved }) {
                         <span>Loan Disbursed (Phase 1, Phase 2 &amp; Full Amount)</span>
                       </label>}
                       <div className="max-h-40 space-y-1 overflow-y-auto">
-                        {(value === "applications" ? EMPLOYEE_APPLICATION_STATUS_OPTIONS : INSTALLATION_STATUSES).map((status) => <label key={status.value} className="flex items-start gap-2 text-[11px] text-navy/80">
+                        {(value === "applications" ? employeeApplicationStatusOptions : INSTALLATION_STATUSES).map((status) => <label key={status.value} className="flex items-start gap-2 text-[11px] text-navy/80">
                           <input type="checkbox" checked={Boolean(form.actionPermissions[value]?.statusUpdates?.includes(status.value))} disabled={!form.actionPermissions[value]?.edit} onChange={(event) => toggleStatusUpdate(value, status.value, event.target.checked)} className="mt-0.5 accent-amber" />
                           <span>{status.label}</span>
                         </label>)}

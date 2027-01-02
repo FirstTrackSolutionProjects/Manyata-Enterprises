@@ -247,6 +247,9 @@ export const listApplications = (params = {}) => {
 };
 
 export const getApplication = (id) => apiFetch(`/applications/${id}`);
+export const getApplicationStatusConfig = () => apiFetch("/admin/application-status-config");
+export const createApplicationCustomStatus = (label) => apiFetch("/admin/application-statuses", { method: "POST", body: JSON.stringify({ label }) });
+export const createApplicationStatusRole = (name, statuses) => apiFetch("/admin/application-status-roles", { method: "POST", body: JSON.stringify({ name, statuses }) });
 
 export const updateApplicationStatus = (id, status, note = "") =>
   apiFetch(`/applications/${id}/status`, {

@@ -115,7 +115,7 @@ export const normalizeApplicationStatusValue = (value) => ({
 export const normalizeApplicationStatusPermissionValues = (values = []) =>
   [...new Set(values.map(normalizeApplicationStatusValue))];
 
-export const getApplicationUpdateStatusOptions = (user) => {
+export const getApplicationUpdateStatusOptions = (user, customStatuses = []) => {
   const isTechnicalEmployee = user?.role === "employee"
     && /technical|technician|installation engineer/i.test(`${user?.designation || ""} ${user?.department || ""}`);
   const technicalStatusValues = ["technical_installation_pending", "technical_installation_half_work_done", "technical_installation_completed"];
@@ -123,11 +123,11 @@ export const getApplicationUpdateStatusOptions = (user) => {
   if (user?.role === "employee" && !isHrEmployee(user) && !Array.isArray(grantedStatusUpdates)) {
     return APPLICATION_STATUSES.filter((status) => EMPLOYEE_WIDE_APPLICATION_STATUS_VALUES.includes(status.value));
   }
-  const baseOptions = Array.isArray(grantedStatusUpdates)
+  const baseOptions = [...(Array.isArray(grantedStatusUpdates)
     ? APPLICATION_UPDATE_STATUSES
     : isTechnicalEmployee
       ? APPLICATION_STATUSES.filter((status) => technicalStatusValues.includes(status.value))
-      : APPLICATION_UPDATE_STATUSES;
+      : APPLICATION_UPDATE_STATUSES), ...customStatuses];
 
   return user?.role !== "owner" && Array.isArray(grantedStatusUpdates)
     ? baseOptions.filter((status) => normalizeApplicationStatusPermissionValues(grantedStatusUpdates).includes(status.value)

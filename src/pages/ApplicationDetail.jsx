@@ -46,6 +46,7 @@ import {
   assignApplicationTechnicalWork,
   getApplicationForwardOptions,
   forwardApplicationToEmployee,
+  getApplicationStatusConfig,
 } from "../services/api";
 import { applicationStatusLabel, getApplicationUpdateStatusOptions, normalizeApplicationStatusPermissionValues } from "../constants/applicationStatuses";
 import { useAuth } from "../contexts/AuthContext";
@@ -113,7 +114,6 @@ export default function ApplicationDetail() {
   const canDownloadCustomerQuotation = canDownloadQuotation || hasCustomerSideBankForwardAccess;
   const canManageTechnicalAssignment = isTejashHrEmployee(user);
   const isTechnicalEmployee = user?.role === "employee" && /technical|technician|installation engineer/i.test(`${user?.designation || ""} ${user?.department || ""}`);
-  const availableStatusOptions = getApplicationUpdateStatusOptions(user);
   const { id } = useParams();
   const navigate = useNavigate();
   const [app, setApp] = useState(null);
@@ -150,6 +150,8 @@ export default function ApplicationDetail() {
   const [forwarding, setForwarding] = useState(false);
   const [loadingForwardOptions, setLoadingForwardOptions] = useState(false);
   const [forwardError, setForwardError] = useState("");
+  const [customStatuses, setCustomStatuses] = useState([]);
+  const availableStatusOptions = getApplicationUpdateStatusOptions(user, customStatuses);
 
   const load = async () => {
     try {
@@ -174,6 +176,10 @@ export default function ApplicationDetail() {
     load();
     // eslint-disable-next-line
   }, [id]);
+
+  useEffect(() => {
+    getApplicationStatusConfig().then((response) => setCustomStatuses(response.data?.statuses || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user?.role !== "employee" || !app?.id) return;
